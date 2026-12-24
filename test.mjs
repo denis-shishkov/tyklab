@@ -442,3 +442,72 @@ test('Вектор использует открытый экран и акту�
  const link=encodeScene({...corrected,magnify:false});
  assert.equal(decodeScene(link.split('?')[1]).magnify,false)
 });
+
+import {pages,experiments,home,savedPage,origin as canonicalOrigin} from './stands/pages.js';
+import {channel} from './stands/porro.js';
+import {folded} from './stands/image-model.js';
+test('Страницы музея доступны по обычным ссылкам и без исполнения JavaScript',async()=>{
+ const app=server({enabled:false}),origin=await listen(app);
+ try{
+  const read=async path=>{
+   const r=await fetch(origin+path);assert.equal(r.status,200,path);return r.text()
+  };
+  const sitemap=await read('/sitemap.xml'),root=await read('/');
+  assert.match(await read('/robots.txt'),/Sitemap: https:\/\/tyklab.ru\/sitemap.xml/);
+  const titles=new Set();
+  for(const d of pages){
+   const html=await read(d.path);
+   assert(html.includes('rel="canonical" href="'+canonicalOrigin+d.path+'"'));
+   assert.equal(sitemap.includes('<loc>'+canonicalOrigin+d.path+'</loc>'),d!==savedPage);
+   assert.equal((html.match(/<h1>/g)||[]).length,1,d.path);
+   assert(html.includes('name="description" content="'+d.desc+'"'));
+   titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
+   if(d!==home&&d!==savedPage)assert(root.includes('href="'+d.path+'"'),d.id);
+   if(d.stand){
+    assert(html.includes('<h1>'+d.name+'</h1>'));assert(html.includes(d.text));
+    assert.equal((await fetch(origin+d.path,{method:'HEAD'})).status,200)
+   }
+  }
+  assert.equal(titles.size,pages.length);
+  assert(!root.includes('data:image/png;base64,'));
+  const scripts=[...root.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)];
+  assert.equal(scripts.length,2);
+  for(const [,path] of scripts)assert.match((await fetch(origin+path)).headers.get('cache-control'),/immutable/);
+  assert.equal((await fetch(origin+'/optics/missing/')).status,404);
+  assert.equal((await fetch(origin+'/optics/glasses?defect=2',{redirect:'manual'})).headers.get('location'),'/optics/glasses/?defect=2');
+  assert((await read('/optics/glasses/?glasses=true')).includes('<h1>Глаз и очки</h1>'));
+  const sw=await read('/sw.js');assert(!/__FILES__|__PAGES__|__BUILD__/.test(sw));
+  for(const page of experiments)assert(sw.includes(page.path))
+ }finally{app.close()}
+});
+test('В паре Порро четыре поворота на 90° и выход параллелен входу',()=>{
+ for(const [w,h] of [[307,205],[820,270],[520,150]]){
+  const {path,project,prisms,d}=channel(w,h);
+  const legs=path.slice(1).map((v,i)=>v.map((q,k)=>q-path[i][k]));
+  assert(legs[0][0]>0&&legs[4][0]>0);
+  for(let i=0;i<4;i++){
+   near(legs[i].reduce((s,a,j)=>s+a*legs[i+1][j],0),0);
+   const prism=prisms[i<2?0:1](0),edge=i%2;
+   for(let j=0;j<3;j++)near((prism[edge][j]+prism[edge+1][j])/2,path[i+1][j])
+  }
+  for(const shape of prisms)for(const t of [-.19*d,.19*d])for(const point of shape(t)){
+   const [x,y]=project(point);assert(x>0&&x<w&&y>0&&y<h)
+  }
+ }
+});
+test('Вектор выбирает этапы Порро и сохраняет увеличение при снятии призм',()=>{
+ const s=imaging.create();s.p=base('binoculars');
+ for(const [q,n] of [['Покажи первую призму',2],['Покажи вторую призму',3],['Запусти путь луча',0]]){
+  imaging.apply(s,imaging.local(q,s).action);assert.equal(s.p.porro,n);assert(folded(s.p));
+  assert.deepEqual(decodeScene(encodeScene(s.p).split('?')[1]),s.p)
+ }
+ assert.equal(s.replay,true);
+ imaging.apply(s,imaging.local('Убери призмы',s).action);assert(!folded(s.p));assert.equal(calculate(s.p).mag,-4);
+ assert.deepEqual(update(base('binoculars'),s.p),s.p);
+ assert.throws(()=>validateImage({porro:2.5}));assert.throws(()=>validateImage({porro:4}));
+ const laser=optics.create();
+ for(const mode of ['spectrum','focus','mirrors','diverge','empty']){
+  optics.apply(laser,{optics:{preset:mode}});assert.equal(optics.guide(laser).key,mode)
+ }
+ optics.apply(laser,{optics:{undo:true}});assert.equal(optics.guide(laser).key,'diverge')
+});

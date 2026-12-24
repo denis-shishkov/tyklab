@@ -23,17 +23,19 @@
     }
   ],
   "shortcuts": [
+    {"name":"Бинокль","url":"/optics/binoculars/"},
+    {"name":"Глаз и очки","url":"/optics/glasses/"},
     {
       "name": "Лазерная лаборатория",
-      "url": "/#optics"
+      "url": "/optics/laser/"
     },
     {
       "name": "Маятник",
-      "url": "/#pendulum"
+      "url": "/mechanics/pendulum/"
     },
     {
       "name": "Кто упадёт первым?",
-      "url": "/#free-fall"
+      "url": "/mechanics/free-fall/"
     }
   ]
 }

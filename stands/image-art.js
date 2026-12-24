@@ -123,6 +123,16 @@ function expose(g,img,w,h,width,angle,radius,mirror=false,ax=.5,ay=.5){
  }
  g.restore()
 }
+// Show the orientation of the same field in fixed axes. These are not screens inside the tube.
+export function orientation(canvas,p,custom,step){
+ const img=custom||subject(p.object);
+ canvas.width=180;canvas.height=120;
+ const g=canvas.getContext('2d');
+ g.translate(90,60);g.scale(step<3?-1:1,step===1?-1:1);
+ g.drawImage(img,-90,-60,180,120);
+ // Asymmetric fiducial stays legible even with a symmetric subject.
+ polygon(g,'#ffb644',[-83,-53],[-46,-53],[-83,-16])
+}
 export function display(canvas,p,right,custom){
  const img=custom||subject(p.object),ratio=Math.min(devicePixelRatio,2);
  const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);

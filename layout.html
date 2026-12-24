@@ -1,6 +1,6 @@
 <header><div class="wrap head">
-<a class="brand" href="#home" aria-label="ТыкЛаб, главная"><svg viewBox="0 0 52 48" width="46" height="44" fill="none" aria-hidden="true"><ellipse cx="25" cy="24" rx="26" ry="10" transform="rotate(-39 25 24)" stroke="currentColor" stroke-width="3.6"/><path d="M9 10C15 2 41 28 40 38Q39 47 23 34C14 26 5 14 9 10Z" stroke="currentColor" stroke-width="3"/><circle cx="25" cy="24" r="5" fill="#fff"/><circle cx="41" cy="10" r="4.3" fill="currentColor"/></svg><span>Тык<span style="color:var(--hot)">Лаб</span></span></a>
-<nav><a href="#home" id="homeTab">Музей</a><a href="#saved" id="savedTab">Избранное</a><button id="about">О музее</button></nav>
+<a class="brand" href="/" aria-label="ТыкЛаб, главная"><svg viewBox="0 0 52 48" width="46" height="44" fill="none" aria-hidden="true"><ellipse cx="25" cy="24" rx="26" ry="10" transform="rotate(-39 25 24)" stroke="currentColor" stroke-width="3.6"/><path d="M9 10C15 2 41 28 40 38Q39 47 23 34C14 26 5 14 9 10Z" stroke="currentColor" stroke-width="3"/><circle cx="25" cy="24" r="5" fill="#fff"/><circle cx="41" cy="10" r="4.3" fill="currentColor"/></svg><span>Тык<span style="color:var(--hot)">Лаб</span></span></a>
+<nav><a href="/" id="homeTab">Музей</a><a href="/saved/" id="savedTab">Избранное</a><a href="/about/" id="about">О музее</a></nav>
 <button id="guideBtn" class="guide"><span class="avatar"></span><span>Спросить Вектора</span><i data-lucide="message-circle"></i></button>
 </div></header>
 <main class="wrap" id="home">
@@ -11,7 +11,7 @@
 <div class="kicker"><i data-lucide="sparkles"></i> Эксперимент дня</div>
 <h1>Лазерная<br>лаборатория</h1>
 <p>Направь луч в призму, собери радугу на столе и выясни, как линза меняет путь света.</p>
-<div class="row"><a class="cta" href="#optics">Начать эксперимент <i data-lucide="arrow-right"></i></a><button data-save="optics" class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
+<div class="row"><a class="cta" href="/optics/laser/">Начать эксперимент <i data-lucide="arrow-right"></i></a><button data-save="optics" class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 </div>
 </section>
 <div class="sectionHead" id="experiments"><h2>Открытые стенды</h2><span class="rule"></span><label class="find"><i data-lucide="search"></i><input id="search" type="search" placeholder="Найти опыт" aria-label="Найти опыт по теме или классу"></label></div>
@@ -22,7 +22,7 @@
 </main>
 <main class="wrap" id="saved" hidden><h1>Избранное</h1><div id="savedBody"></div></main>
 <main class="wrap" id="lab" hidden>
-<div class="crumbs"><a href="#home"><i data-lucide="arrow-left"></i> Музей</a> / <button id="mechanics">Механика</button> / <span id="labTitle"></span> <button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
+<div class="crumbs"><a href="/"><i data-lucide="arrow-left"></i> Музей</a> / <a id="mechanics" href="/mechanics/">Механика</a> / <span id="labTitle"></span> <button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 <div class="workspace">
 <div class="left">
 <section class="instrument">
@@ -54,6 +54,7 @@
 <form id="ask"><input id="question" autocomplete="off" placeholder="Спроси про маятник…" maxlength="650" aria-label="Вопрос Вектору"><button aria-label="Отправить" type="submit"><i data-lucide="arrow-up"></i></button></form>
 <div id="mode"></div></div></aside>
 </div></main>
+<section id="reading" class="wrap"></section>
 <footer class="wrap"><span>ТыкЛаб</span> Наука методом тыка<button id="install" hidden><i data-lucide="download"></i> Установить</button></footer>
 <dialog id="dialog"><button class="square" id="close" aria-label="Закрыть"><i data-lucide="x"></i></button><div id="content"></div></dialog>
 <div id="notice" role="status" hidden></div>

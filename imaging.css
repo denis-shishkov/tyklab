@@ -7,12 +7,12 @@
 #lab[data-stand=imaging] #editorHead,#lab[data-stand=imaging] #editorDock{display:block;flex:none}
 .imTabs,.imgGroup,.imSubject label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .imTabs{padding:10px;background:#101b30;flex-wrap:nowrap}
-.imTabs button,.imgGroup button,.imSubject select{
+.imTabs a,.imgGroup button,.imSubject select{
  min-height:39px;border-radius:11px;color:#cbd9ee;font-size:14px;font-weight:650;padding:0 12px
 }
-.imTabs button{flex:1;white-space:nowrap;padding:0 6px}
+.imTabs a{flex:1;white-space:nowrap;padding:0 6px}
 .imgGroup button,.imSubject select{background:#1b2b45;border:1px solid #334661}
-.imTabs button:hover,.imgGroup button:hover{background:#2b3c58}
+.imTabs a:hover,.imgGroup button:hover{background:#2b3c58}
 .imgGroup button:disabled{opacity:.42;cursor:default}
 .imPair{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-block:1px solid #334661;background:#334661}
 .imPair>div{min-width:0;background:#050d1c}
@@ -39,11 +39,11 @@
 #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .view{flex:1;min-height:180px}
 #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .imPair canvas{height:32vh}
 @media(max-width:1180px){
- .imTabs{gap:4px;padding:7px}.imTabs button,.imgGroup button{font-size:13px;padding-inline:8px}
+ .imTabs{gap:4px;padding:7px}.imTabs a,.imgGroup button{font-size:13px;padding-inline:8px}
  .imgSlider{font-size:13px}
 }
 @media(max-width:880px){
- .imTabs button,.imgGroup button,.imSubject select{min-height:43px}.imSubject select{font-size:16px}
+ .imTabs a,.imgGroup button,.imSubject select{min-height:43px}.imSubject select{font-size:16px}
  .imgSlider input{height:36px}
 }
 @media(max-width:710px){
@@ -52,8 +52,8 @@
  #lab[data-stand=imaging] .crumbs #labTitle{font-size:11px}
  #lab[data-stand=imaging] .view{height:205px}
  .imTabs{display:grid;grid-template-columns:repeat(6,1fr);padding:5px;gap:3px}
- .imTabs button{grid-column:span 2;font-size:13px;padding-inline:2px;min-height:37px}
- .imTabs button:nth-child(n+4){grid-column:span 3}
+ .imTabs a{grid-column:span 2;font-size:13px;padding-inline:2px;min-height:37px}
+ .imTabs a:nth-child(n+4){grid-column:span 3}
  .imPair canvas{height:clamp(95px,30vw,175px)}.imCaption{padding:7px 3px;font-size:11px}
  #imStatus{font-size:12px}
  #lab[data-stand=imaging] #editorDock{padding:8px}
@@ -96,4 +96,36 @@
 #imEyeTools input{width:17px;height:17px;margin:0;accent-color:var(--ice)}
 @media(orientation:landscape) and (max-height:540px){
  .instrument:is(.full,:fullscreen) #imEyeTools label{min-height:26px;font-size:12px}
+}
+
+.binModes,.imSteps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:9px}
+.binModes button{padding:5px 12px;font-size:13px}
+.binModes [data-do=trace]{color:#ffcb83}
+.imSteps button{position:relative;display:flex;flex:1;align-items:center;padding:5px;gap:10px;border:1px solid #304562;border-radius:12px;background:#0d172b;color:#d4e4ff;font-size:13px;font-weight:700}
+.imSteps canvas{width:42%;max-width:96px;border-radius:7px;aspect-ratio:1.5}
+.imSteps button[aria-pressed=true]{border-color:#6bf1c4;color:#89fad6}
+.imSteps button:hover{background:#1e3352}
+#imPathText{font-size:14px;color:#d2e2f9;text-align:center;line-height:1.45;margin:6px 0 10px}
+@media(max-width:710px){
+ .binModes{gap:4px;flex-wrap:nowrap}
+ .binModes button{padding:3px 4px;flex:1;font-size:11px;line-height:1.15}
+ .binModes button:nth-child(2){flex:1.28}
+ .imSteps button{flex-direction:column;gap:4px;font-size:11px}
+ .imSteps canvas{width:100%;max-width:81px}
+ #imPathText{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .instrument:is(.full,:fullscreen) #imPathText{display:none}
+ .instrument:is(.full,:fullscreen) .imSteps{margin-bottom:3px}
+ .instrument:is(.full,:fullscreen) .imSteps button{padding:3px;gap:4px;flex-direction:row;font-size:11px}
+ .instrument:is(.full,:fullscreen) .imSteps canvas{width:35%;max-width:48px}
+ .instrument:is(.full,:fullscreen) .binModes button{min-height:31px;font-size:11px;padding:3px 6px}
+ .instrument:is(.full,:fullscreen) .binModes{margin:0 0 2px}
+}
+
+@media(orientation:portrait){
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen):has(#imWalk:not([hidden])) .imPair canvas{height:clamp(90px,18dvh,230px)}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .instrument:is(.full,:fullscreen) #imWalk{display:none}
 }

@@ -1,6 +1,10 @@
-import {validateOptics,colors,objectAt} from './optics-model.js';
+import {validateOptics,colors,objectAt,presets} from './optics-model.js';
 import {explanationOnly} from '../assistant.js';
 export const opticsAgent={
+ context(state){
+  const k=state?.preset;
+  return typeof k==='string'&&Object.hasOwn(presets,k)?'Открыт опыт «'+presets[k]+'». Учитывай реальные приборы в scene. Не заменяй текущий опыт другим без просьбы.':''
+ },
  rules:`Ты в лазерной лаборатории. Управляй столом через action.optics. Не применяй команды других стендов, времени нет. Не упоминай паузу и скорость времени. action.theory=true открывает расчёт. theory находится рядом с optics, не внутри. Все поля необязательны. Для вопроса об объяснении ничего не меняй. Для команд меняй только запрошенное.
 Пример {"text":"Поворачиваю зеркало","confidence":0.99,"action":{"optics":{"edits":[{"id":1,"rotate":15}],"normals":true}}}.
 Готовые опыты задаются preset внутри optics и заменяют стол. spectrum — радужный спектр из белого света и призмы, focus — 5 голубых параллельных лучей и собирающая линза №1 с f=24 см, diverge — рассеивающая, mirrors — отражение от двух зеркал №1 и №2 под 45°, empty — пусто, источник (10,32) светит вправо. Для демонстрации явлений предпочитай готовые опыты. Пример {"optics":{"preset":"focus","edits":[{"id":1,"f":15}],"color":"green","count":3}}.

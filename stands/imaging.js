@@ -1,7 +1,8 @@
-import {encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
-import {display} from './image-art.js';
+import {folded,porroSteps,encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
+import {display,orientation} from './image-art.js';
 import {diagram} from './image-view.js';
 import {localImage,exactFocus,imageGuide} from './image-agent.js';
+import {screen} from './pages.js';
 const key='tyklab.image.v1';
 function load(){
  try{const p=validateImage(JSON.parse(localStorage.getItem(key)));return update(base(p.mode||'projector'),p)}
@@ -24,6 +25,7 @@ function change(s,action){
   if(!s.saved)throw Error('save');
   [s.p,s.saved]=[s.saved,s.p]
  }else s.p=update(s.p,op);
+ s.replay=op.traceRay===true;
  remember(s,prev)
 }
 const selectOptions=obj=>Object.entries(obj).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
@@ -37,7 +39,7 @@ function inputs(p){
  if(p.mode==='eye')return group(buttons('eye',eyes))+
   '<div class="imgParams">'+control('defect','Рефракция',.25)+control('power','Очки',.125)+control('near','До предмета',.25)+control('accommodation','Аккомодация',.25)+control('pupil','Зрачок',.5)+'</div>'+
   group(action('far','Вдаль'),action('read','Читать с 25 см'));
- if(p.mode==='binoculars')return group(toggle('objective','Объектив'),toggle('ocular','Окуляр'),toggle('prisms','Призмы'),action('empty','Разобрать'))+
+ if(p.mode==='binoculars')return group(toggle('objective','Объектив'),toggle('ocular','Окуляр'),action('empty','Разобрать'))+
   '<div class="imgParams">'+control('length','Между линзами',.1)+control('fo','Фокус объектива')+control('fe','Фокус окуляра',.25,2,10)+control('aperture','Диаметр',.1)+'</div>'+
   group(action('kepler','Кеплер'),action('galileo','Галилей'),action('invert','Сменить окуляр'));
  const mirror=p.mode==='mirror';
@@ -66,8 +68,8 @@ function theory(p,m){
    eq('L₀ = fоб + fок = '+fmt(p.fo)+' + ('+fmt(p.fe)+') = <b>'+fmt(m.target)+' см</b>')+
    eq('Γ₀ = −fоб / fок = −'+fmt(p.fo)+' / ('+fmt(p.fe)+') ≈ <b>'+fmt(m.nominal)+'×</b>')+
    eq('ΔL = '+fmt(p.length)+' − '+fmt(m.target)+' = <b>'+sign(p.length-m.target)+' см</b>');
-  return box('Для объекта вдали при точной настройке',formula)+
-   '<p>Минус у увеличения показывает поворот на 180°. Призмы разворачивают картинку ещё раз. Окуляр Галилея рассеивающий, поэтому даёт прямую картинку без призм.</p><p>Схема показывает один канал бинокля в развёрнутом виде. Призмы здесь меняют ориентацию поля, их реальный зигзагообразный путь и стереозрение не моделируются. Диаметр определяет ширину пучка. Вне фокуса показана оценка размытия для расслабленного глаза.</p>'
+  return box('Для объекта вдали при точной настройке',formula+(m.nominal!==null?eq('Γ с учётом призм = '+(p.prisms?'−1':'1')+' × ('+fmt(m.nominal)+') ≈ <b>'+sign((p.prisms?-1:1)*m.nominal)+'×</b>'):''))+
+   '<p>Минус у увеличения показывает поворот на 180°. Призмы разворачивают картинку ещё раз. Окуляр Галилея рассеивающий, поэтому даёт прямую картинку без призм.</p><p>Вид изнутри показывает осевой луч в одном канале. Каждая призма Порро дважды отражает его внутри стекла. Вторая стоит поперёк первой. Четыре отражения одновременно складывают длинный путь света и поворачивают поле на 180°. Миниатюры показывают ориентацию поля в общих осях. Это не три отдельных экрана внутри бинокля.</p><p>Для расчёта фокуса путь развёрнут в прямую. L — эквивалентное расстояние в воздухе. Толщина стекла, стереозрение и аберрации не учитываются. Диаметр определяет ширину пучка. Вне фокуса показана оценка размытия для расслабленного глаза.</p>'
  }
  const single=!m.second;
  const v=m.v===null?'∞':fmt(m.v,3)+' см';
@@ -100,6 +102,7 @@ function lesson(p,m){
   }
   return (m.delta<0?'Лучи уже пересеклись до сетчатки. Нужна меньшая собирающая сила.':'На сетчатке лучи ещё не сошлись. Нужна большая собирающая сила.')+guide
  }
+ if(folded(p))return 'Призмы складывают длинный путь света в короткий корпус и поворачивают изображение на 180°. Убери их и сравни вид в окуляре. Увеличение задают линзы.';
  if(p.mode==='binoculars')return !p.objective||!p.ocular?'Включи объектив, затем окуляр. Посмотри, что добавит каждая деталь.':!m.sharp?'Двигай окуляр, пока лучи после него не станут параллельны. Тогда глаз сможет смотреть вдаль без напряжения.':m.mag<0?'Изображение перевёрнуто. Переключи призмы и посмотри, что изменится.':'Изображение прямое. Коснись детали на левой картинке, чтобы направить на неё бинокль.';
  if(m.type==='infinity')return 'Лучи от одной точки идут параллельно. Резкую картинку на конечном расстоянии получить не удастся.';
  if(m.type==='virtual')return 'Пересекаются только пунктирные продолжения лучей. Переключи «Расчётный образ» и сравни с экраном.';
@@ -109,13 +112,18 @@ function lesson(p,m){
  return m.mag<0&&!p.flip?'Верх и низ поменялись местами. Переверни слайд, чтобы получить прямую картинку.':'Экран в фокусе. Попробуй изменить размер изображения и восстановить резкость.'
 }
 
+function binocularTools(){
+ return '<div id="imBin" hidden><div class="imgGroup binModes">'+action('inside','Изнутри')+action('unfold','Линзы и фокус')+toggle('prisms','Призмы')+action('trace','▶ Путь луча')+'</div>'+
+  '<div id="imWalk"><div class="imSteps">'+['Объектив','Призма 1','Призма 2'].map((name,i)=>'<button data-porro="'+(i+1)+'"><canvas aria-hidden="true"></canvas><span>'+name+'</span></button>').join('')+'</div>'+
+  '<p id="imPathText" aria-live="polite"></p></div></div>'
+}
 function bind(s,{$,refresh}){
  $('choose').hidden=true;$('hint').hidden=true;
  $('settingsTitle').textContent='Конструктор';
- $('editorHead').innerHTML='<div class="imTabs">'+buttons('mode',modes)+'</div><div class="imPair">'+
+ $('editorHead').innerHTML='<div class="imTabs">'+Object.entries(modes).map(([k,v])=>'<a href="'+screen('imaging',k).path+'" data-mode="'+k+'">'+v+'</a>').join('')+'</div><div class="imPair">'+
   ['Before','After'].map(k=>'<div><div class="imCaption" id="imTitle'+k+'"></div><canvas id="im'+k+'"></canvas></div>').join('')+'</div>';
- $('editorDock').innerHTML='<div id="imStatus"></div><div id="imEyeTools" hidden><label><input type="checkbox" id="imGlasses"> В очках</label><label><input type="checkbox" id="imMagnify"> Увеличить отклонения</label></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
- $('controls').innerHTML='<div class="imgGroup imSubject"><label>Предмет <select id="imObject">'+selectOptions(objects)+'</select></label><button id="imPhoto">Свой слайд</button><input id="imFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+action('save','Запомнить')+action('swap','Сравнить')+'<button id="imCopy">Ссылка на опыт</button></div><div id="imShare" hidden><label>Ссылка на настройки без личного слайда<input type="text" readonly id="imURL"></label></div><div id="imInputs"></div><p id="imLesson"></p><p id="imSafety" hidden>Учебная модель. Для подбора реальных очков нужен специалист.</p><a class="imLink" href="#optics">Открыть стол с лазером и призмами ↗</a>';
+ $('editorDock').innerHTML=binocularTools()+'<div id="imStatus"></div><div id="imEyeTools" hidden><label><input type="checkbox" id="imGlasses"> В очках</label><label><input type="checkbox" id="imMagnify"> Увеличить отклонения</label></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
+ $('controls').innerHTML='<div class="imgGroup imSubject"><label>Предмет <select id="imObject">'+selectOptions(objects)+'</select></label><button id="imPhoto">Свой слайд</button><input id="imFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+action('save','Запомнить')+action('swap','Сравнить')+'<button id="imCopy">Ссылка на опыт</button></div><div id="imShare" hidden><label>Ссылка на настройки без личного слайда<input type="text" readonly id="imURL"></label></div><div id="imInputs"></div><p id="imLesson"></p><p id="imSafety" hidden>Учебная модель. Для подбора реальных очков нужен специалист.</p><a class="imLink" href="/optics/laser/">Открыть стол с лазером и призмами ↗</a>';
  s.lastMode='';s.cache='';
  $('imGlasses').onchange=e=>{
   const on=e.target.checked,match=vision(s.p).match;
@@ -128,13 +136,24 @@ function bind(s,{$,refresh}){
   catch(e){clearTimeout(timer);$('imError').textContent=message(e);$('imError').hidden=false;timer=setTimeout(()=>{if($('imError'))$('imError').hidden=true},4300)}
  }
  function click(e){
-  const button=e.target.closest('button');if(!button)return;
+  const button=e.target.closest('button,a[data-mode]');if(!button)return;
+  if(button.dataset.mode){
+   if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.button)return;
+   e.preventDefault()
+  }
   const {mode,eye,mirror,toggle:k,do:command}=button.dataset,p=s.p;
   if(mode){if(mode!==p.mode)act({mode});return}
+  if(button.dataset.porro){
+   s.flight=0;
+   const step=Number(button.dataset.porro);
+   return act({porro:p.porro===step?0:step,rays:true})
+  }
+  if(command==='trace')return act({traceRay:true});
   if(eye)return act({defect:{normal:0,myopia:-3,hyperopia:3}[eye],glasses:false,power:0,near:0,accommodation:0});
   if(mirror)return act(mirror==='flat'?{flat:true}:{f:(mirror==='concave'?1:-1)*Math.abs(p.f)});
   if(k)return act({[k]:!p[k]});
   const actions={
+   inside:{inside:true,porro:0,rays:true},unfold:{inside:false},
    focus:p.mode==='eye'||p.mode==='binoculars'?{focus:true}:{focus:true,virtual:false},
    save:{save:true},swap:{swap:true},undo:{undo:true},
    empty:p.mode==='binoculars'?{objective:false,ocular:false,prisms:false}:{first:false,second:false,virtual:false},
@@ -150,7 +169,7 @@ function bind(s,{$,refresh}){
  for(const id of ['editorHead','editorDock','controls'])$(id).onclick=click;
  $('imCopy').hidden=!location.protocol.startsWith('http');
  $('imCopy').onclick=async()=>{
-  const link=location.origin+'/'+encodeScene(s.p);
+  const link=location.origin+screen('imaging',s.p.mode).path+'?'+encodeScene(s.p).split('?')[1];
   $('imURL').value=link;
   try{
    await navigator.clipboard.writeText(link);
@@ -244,11 +263,23 @@ function bind(s,{$,refresh}){
 const units={index:'',power:' дптр',defect:' дптр',pupil:' мм',accommodation:' дптр'};
 function sync(s,$){
  const p=s.p,m=calculate(p),mode=p.mode,eye=mode==='eye',bin=mode==='binoculars';
+ const inside=folded(p);
+ if(p.porro||!p.rays)s.flight=0;
+ $('imBin').hidden=!bin;$('imWalk').hidden=!inside;
+ $('imBin').querySelector('[data-do=inside]').setAttribute('aria-pressed',inside);
+ $('imBin').querySelector('[data-do=unfold]').setAttribute('aria-pressed',!inside);
+ $('imBin').querySelector('[data-do=trace]').hidden=!inside;
+ if(inside){
+  for(const el of $('imWalk').querySelectorAll('[data-porro]'))el.setAttribute('aria-pressed',Number(el.dataset.porro)===p.porro);
+  $('imPathText').textContent=p.rays?porroSteps[p.porro]:'Лучи скрыты. Запусти «Путь луча», чтобы увидеть четыре отражения.'
+ }else s.flight=0;
+ $('labStage').style.touchAction=inside||eye?'pan-y':'none';
+ $('labStage').style.cursor=inside||eye?'default':'ew-resize';
  $('imEyeTools').hidden=!eye;
  $('imGlasses').checked=p.glasses;
  $('imMagnify').checked=p.magnify;
  if(eye)$('labStage').setAttribute('aria-label',describe(p)+(p.magnify?'. Отклонения лучей и фокуса увеличены.':'. Схема в масштабе.'));
- else $('labStage').setAttribute('aria-label',modes[mode]+'. '+describe(p));
+ else $('labStage').setAttribute('aria-label',modes[mode]+'. '+describe(p)+(inside?' '+porroSteps[p.porro]:''));
  if(s.lastMode!==mode){
   $('imInputs').innerHTML=inputs(p);s.lastMode=mode;
   const [k,caption,min,max,step]=eye?['power','Очки',-10,12,.125]:bin?['length','Окуляр',2,50,.1]:['screen','Экран',2,160,.5];
@@ -259,7 +290,9 @@ function sync(s,$){
  const name=p.defect===0?'normal':p.defect<0?'myopia':'hyperopia';
  const mirror=p.flat?'flat':p.f>0?'concave':'convex';
  for(const el of $('lab').querySelectorAll('[data-mode],[data-toggle],[data-eye],[data-mirror]')){
-  const d=el.dataset;el.setAttribute('aria-pressed',d.mode?d.mode===mode:d.eye?d.eye===name:d.mirror?d.mirror===mirror:p[d.toggle])
+  const d=el.dataset;
+  if(d.mode){if(d.mode===mode)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');continue}
+  el.setAttribute('aria-pressed',d.eye?d.eye===name:d.mirror?d.mirror===mirror:p[d.toggle])
  }
  for(const el of $('imInputs').querySelectorAll('input')){
   const k=el.dataset.param;
@@ -287,16 +320,38 @@ export const imaging={
  tags:'оптика очки зрение близорукость дальнозоркость линзы камера проектор бинокль лупа зеркало фокус глаз изображение',
  tagline:'Проектор, бинокль, зеркала и очки',
  guide:imageGuide,
- fromLink(search){return {...this.create(),p:decodeScene(search)}},
+ capture:s=>({p:s.p,custom:s.custom}),
+ open(s,mode,query,visit){
+  if(visit){Object.assign(s,visit);return}
+  if(query){
+   try{const args=new URLSearchParams(query);args.set('mode',mode);s.p=decodeScene(args);s.custom=null;return}catch{}
+  }
+  if(s.p.mode!==mode){s.p=base(mode);s.custom=null}
+ },
  create(){return {p:load(),undo:[],saved:null,handles:[],t:0,rate:1,playing:false}},
  restart(s){change(s,{reset:true});s.custom=null;s.cache=''},
  bind,sync,local:localImage,prepare:exactFocus,
  paint(s,c,$){
+  if(s.replay&&folded(s.p)){
+   s.replay=false;
+   const bounds=c.getBoundingClientRect();
+   if(bounds.bottom<0||bounds.top>innerHeight)c.scrollIntoView({block:'center',behavior:'instant'});
+   const start=s.flight=performance.now();
+   function frame(now){
+    if(start!==s.flight||!folded(s.p)||!$('imWalk')||$('lab').hidden)return;
+    if(now-start>=3800)s.flight=0;
+    diagram(c,s);
+    if(s.flight)requestAnimationFrame(frame)
+   }
+   requestAnimationFrame(frame)
+  }
   diagram(c,s);
   const cache=JSON.stringify(s.p)+'-'+$('imAfter').clientWidth+'-'+$('imAfter').clientHeight;
-  if(cache!==s.cache){display($('imBefore'),s.p,false,s.custom);display($('imAfter'),s.p,true,s.custom);s.cache=cache}
+  if(cache!==s.cache){
+   if(folded(s.p))$('imWalk').querySelectorAll('canvas').forEach((el,i)=>orientation(el,s.p,s.custom,i+1));
+   display($('imBefore'),s.p,false,s.custom);display($('imAfter'),s.p,true,s.custom);s.cache=cache}
  },
- snapshot(s){return {settings:s.p,customSlide:!!s.custom,measurements:calculate(s.p),description:describe(s.p),saved:!!s.saved}},
+ snapshot(s){return {settings:s.p,view:folded(s.p)?porroSteps[s.p.porro]:s.p.mode==='binoculars'?'Развёрнутая схема линз':modes[s.p.mode],customSlide:!!s.custom,measurements:calculate(s.p),description:describe(s.p),saved:!!s.saved}},
  apply(s,act){
   s.warning='';
   if(!act.image)return '';

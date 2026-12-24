@@ -1,3 +1,4 @@
+import {origin,home,byPath,byId,screen,reading,pageTitle} from './stands/pages.js';
 import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
 import {worlds} from './physics.js';
 import {stage} from './renderer.js';
@@ -14,7 +15,7 @@ let page='home',stand,s,revision=0;
 function refresh(manual=true){
  if(manual)revision++;
  const world=stand.sync(s,$);
- if(stand.guide)syncGuide();
+ if(stand.guide){syncGuide();trackScreen()}
  if(stand.editor){paint();return}
  for(const name in worlds)$(name).setAttribute('aria-pressed',world===name);
  $('gravity').textContent=fmt(worlds[world][1])+' м/с²';
@@ -31,9 +32,10 @@ function paint(){
 }
 function mount(){
  s=sessions.get(stand.id)??stand.create(reduced);
+ if(stand.open)stand.open(s,currentPage.mode,params,visits.get(history.state?.visit));
  sessions.set(stand.id,s);
- $('lab').dataset.stand=stand.id;$('labTitle').textContent=stand.name;
- $('lab').querySelector('.save').dataset.save=stand.id;
+ $('lab').dataset.stand=stand.id;$('labTitle').textContent=currentPage.name;
+ $('lab').querySelector('.save').dataset.save=currentPage.id;
  $('question').value='';conversations.clear();
  $('labStage').setAttribute('aria-label',stand.name+'. '+stand.tagline);
  const host=$('labStage');
@@ -81,34 +83,79 @@ new ResizeObserver(()=>{lastHero=0;paint()}).observe($('view'));
 new ResizeObserver(()=>{if(stand?.editor&&page==='lab')paint()}).observe($('editorHead'));
 new ResizeObserver(()=>lastHero=0).observe($('heroStage'));
 
+const visits=new Map(),fileMode=location.protocol==='file:';
+let currentPage,params;
+function address(d,search='',replace=false){
+ const url=(fileMode?'#':'')+d.path+search;
+ history[replace?'replaceState':'pushState']({visit:crypto.randomUUID?.()??Math.random().toString(36)},'',url)
+}
+function describePage(d){
+ currentPage=d;
+ document.title=pageTitle(d);
+ $('about').classList.toggle('active',d.id==='about');
+ for(const id of ['home','saved']){
+  const title=$(id).querySelector('h1,h2'),tag=id===d.id?'H1':'H2';
+  if(title.tagName!==tag){
+   const el=document.createElement(tag);el.innerHTML=title.innerHTML;title.replaceWith(el)
+  }
+ }
+ document.querySelector('link[rel=canonical]').href=origin+d.path;
+ document.querySelector('meta[name=description]').content=d.desc;
+ document.querySelector('meta[name=robots]').content=d.id==='saved'?'noindex':'index,follow';
+ $('reading').innerHTML=d===home?'':reading(d);
+ if(stand){
+  $('labTitle').textContent=d.name;
+  $('lab').querySelector('.save').dataset.save=d.id
+ }
+}
+// Preserve individual visits without serialising photos or conversations into the URL.
+function trackScreen(){
+ const d=screen(stand.id,activeGuide.key);
+ if(d&&d!==currentPage){
+  address(d);describePage(d);catalog.stars()
+ }
+ visits.set(history.state?.visit,stand.capture(s));
+ if(visits.size>80)visits.delete(visits.keys().next().value)
+}
 function route(){
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
- const [path,params]=location.hash.split('?');
- stand=stands.find(d=>path==='#'+d.id);
- if(params&&stand?.fromLink){
-  try{sessions.set(stand.id,stand.fromLink(params))}catch{ /* Ignore unknown or out-of-range settings. */ }
- }
- page=stand?'lab':location.hash==='#saved'?'saved':'home';
+ const [hash,legacyQuery='']=location.hash.slice(1).split('?');
+ const legacy=hash==='imaging'?screen('imaging',new URLSearchParams(legacyQuery).get('mode'))||byId.get('projector'):byId.get(hash);
+ const d=legacy||(fileMode?byPath.get(hash):byPath.get(location.pathname))||home;
+ params=legacy||fileMode?legacyQuery:location.search.slice(1);
+ if(legacy||!history.state?.visit)address(d,params?'?'+params:'',true);
+ stand=stands.find(item=>item.id===d.stand);
+ page=stand?'lab':d===home?'home':d.id==='saved'?'saved':'room';
  for(const id of ['lab','home','saved'])$(id).hidden=page!==id;
  for(const id of ['home','saved'])$(id+'Tab').classList.toggle('active',page===id);
- document.title=stand?stand.name+' · ТыкЛаб':'ТыкЛаб — музей физики';
+ document.body.dataset.page=page;
  if($('dialog').open)$('dialog').close();
+ describePage(d);
  if(stand)mount();
  full();window.scrollTo(0,0);lastHero=0;last=performance.now();paint()
 }
-addEventListener('hashchange',route);
+addEventListener('popstate',route);
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');
+ if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||a.target||a.download||a.origin!==location.origin)return;
+ const d=byPath.get(fileMode?a.getAttribute('href'):a.pathname);
+ if(!d)return;
+ e.preventDefault();
+ if(d!==currentPage||a.search!==location.search){address(d,a.search);route()}
+ else window.scrollTo(0,0)
+});
 function guide(){
  const focus=()=>{if(innerWidth<=880)$('assistant').scrollIntoView({block:'center'});$('question').focus({preventScroll:true})};
  if(stand)focus();
  else{
   catalog.guide();
-  for(const a of $('content').querySelectorAll('a'))a.addEventListener('click',()=>addEventListener('hashchange',focus,{once:true}))
+  for(const a of $('content').querySelectorAll('a'))a.addEventListener('click',()=>requestAnimationFrame(focus))
  }
 }
 $('introBtn').onclick=$('guideBtn').onclick=guide;
-let backend=null,log=[],turn=0,controller=null,activeGuide;
+let backend=null,log=[],turn=0,controller=null,activeGuide,greeting;
 const conversations=new Map();
 function status(){
  $('mode').textContent=backend?'Сообщения и настройки опыта получает '+backend.provider+'. Не вводи личные данные.':'Локальный режим · без подключения к ИИ';
@@ -138,7 +185,7 @@ function resetChat(history=[]){
  $('question').placeholder=activeGuide.prompt;
  status();log=history.slice();
  for(const entry of log)bubble(entry.content,entry.role==='user');
- bubble(activeGuide.hello);quick();
+ greeting=bubble(activeGuide.hello);quick();
  if(!stand.guide)log.push({role:'assistant',content:activeGuide.hello})
 }
 function syncGuide(){
@@ -149,8 +196,8 @@ function syncGuide(){
   return
  }
  const changed=next.quick[0].join('\n')!==activeGuide.quick[0].join('\n');
- if(next.hello!==activeGuide.hello&&$('messages').lastElementChild?.textContent===activeGuide.hello)
-  $('messages').lastElementChild.textContent=next.hello;
+ if(next.hello!==activeGuide.hello)greeting.textContent=next.hello;
+ $('question').placeholder=next.prompt;
  activeGuide=next;
  if(changed)quick(log.length>0)
 }

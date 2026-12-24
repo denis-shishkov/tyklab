@@ -1,3 +1,4 @@
+import {screen} from './pages.js';
 import {kindNames,palette,colors,presets,preset,angle,objectAt,trace,localPoint,fits,editScene,rad} from './optics-model.js';
 import {drawBench} from './optics-view.js';
 import {localOptics} from './optics-agent.js';
@@ -6,10 +7,10 @@ const title=p=>kindNames[p.type]+(p.id?' №'+p.id:'');
 const key='tyklab.optics.1';
 const copy=o=>JSON.parse(JSON.stringify(o));
 const icon=name=>'<i data-lucide="'+name+'"></i>';
-function remember(s,prev){
- if(JSON.stringify(s.scene)===JSON.stringify(prev))return;
- if(prev){s.undo.push(prev);if(s.undo.length>35)s.undo.shift()}
- try{localStorage.setItem(key,JSON.stringify(s.scene))}catch{}
+function remember(s,prev,mode=s.mode){
+ if(s.mode===mode&&JSON.stringify(s.scene)===JSON.stringify(prev))return;
+ if(prev){s.undo.push({scene:prev,mode});if(s.undo.length>35)s.undo.shift()}
+ try{localStorage.setItem(key,JSON.stringify({...s.scene,mode:s.mode}))}catch{}
 }
 function restore(){
  try{
@@ -20,12 +21,12 @@ function restore(){
  }catch{return preset('spectrum')}
 }
 function change(s,op){
- const prev=s.scene;
+ const prev=s.scene,mode=s.mode;
  if(op.undo){
   if(!s.undo.length)throw Error('undo');
-  s.scene=s.undo.pop();remember(s,null);
+  Object.assign(s,s.undo.pop());remember(s,null);
  }else{
-  s.scene=editScene(prev,op);remember(s,prev)
+  s.scene=editScene(prev,op);if(op.preset)s.mode=op.preset;remember(s,prev,mode)
  }
 }
 function problem(e){
@@ -87,7 +88,7 @@ function bind(s,{$,refresh}){
  const host=$('labStage');
  $('choose').hidden=true;$('hint').hidden=true;
  $('controls').innerHTML=controls();$('editorDock').innerHTML=toolbar();
- $('editorHead').innerHTML=Object.entries(presets).filter(([k])=>k!=='empty').map(([k,v])=>'<button data-preset="'+k+'">'+v+'</button>').join('');
+ $('editorHead').innerHTML=Object.entries(presets).filter(([k])=>k!=='empty').map(([k,v])=>'<a href="'+screen('optics',k).path+'" data-preset="'+k+'">'+v+'</a>').join('');
  const redraw=()=>refresh(true);
  let timer;
  function warn(e){
@@ -99,7 +100,10 @@ function bind(s,{$,refresh}){
  }
  const select=id=>{s.scene.selected=id;redraw()};
  for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>commit({edits:[{add:b.dataset.add}]});
- for(const b of document.querySelectorAll('[data-preset]'))b.onclick=()=>commit({preset:b.dataset.preset});
+ for(const b of document.querySelectorAll('[data-preset]'))b.onclick=e=>{
+  if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.button)return;
+  e.preventDefault();commit({preset:b.dataset.preset})
+ };
  for(const b of document.querySelectorAll('[data-color]'))b.onclick=()=>commit({color:b.dataset.color});
  $('device').onchange=e=>select(+e.target.value);
  $('count').onchange=e=>commit({count:+e.target.value});
@@ -182,7 +186,7 @@ function sync(s,$){
  for(const k of ['normals','grid'])$(k).setAttribute('aria-pressed',scene[k]);
  $('source').setAttribute('aria-pressed',p.id===0);
  for(const b of $('swatches').children)b.setAttribute('aria-pressed',b.dataset.color===scene.color);
- for(const b of $('editorHead').children)b.setAttribute('aria-pressed',JSON.stringify(scene)===JSON.stringify(preset(b.dataset.preset)));
+ for(const b of $('editorHead').children){if(b.dataset.preset===s.mode)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  $('focalRow').hidden=$('lensType').hidden=p.type!=='lens';$('indexRow').hidden=p.type!=='prism';
  if(p.type==='lens'){
   $('focal').value=Math.abs(p.f);$('outFocal').textContent=fmt(p.f)+' см';
@@ -196,13 +200,31 @@ function sync(s,$){
 export const optics={
  id:'optics',name:'Лазерная лаборатория',grades:[8,11],halls:[2],icon:'triangle',editor:true,
  tagline:'Отражение, фокус и спектр',tags:'оптика лазер линзы зеркало призма свет луч цвет радуга преломление отражение',
- prompt:'Что собрать на столе?',hello:'Попробуй повернуть призму за оранжевую ручку. Я могу расставить зеркала, сфокусировать пучок или объяснить, откуда берутся цвета.',
- quick:[['Покажи фокус','Два зеркала','Поверни на 10°','Покажи формулы'],['Покажи спектр','Включи нормали','Пять лучей','Отмени действие']],
+ guide(s){
+  const [hello,prompt,buttons]={
+   spectrum:['Белый свет проходит через призму. Попробуй заменить его красным и проверь, останется ли радуга.','Откуда берётся радуга?',['Красный свет','Белый свет','Поверни призму на 10°']],
+   mirrors:['Проследи луч от первого зеркала до второго. Углы падения и отражения отсчитывают от нормали.','Почему углы равны?',['Включи нормали','Поверни зеркало на 10°','Три луча']],
+   focus:['Собирающая линза сводит параллельные лучи в одну точку. Измени фокусное расстояние и найди её снова.','Где встретятся лучи?',['Фокус 15 см','Семь лучей','Покажи рассеяние']],
+   diverge:['После рассеивающей линзы лучи расходятся. Где пересеклись бы их продолжения назад?','Где мнимый фокус?',['Фокус -15 см','Пять лучей','Покажи фокус']],
+   empty:['На этом столе можно построить свой путь света. С какого прибора начнём?','Что добавить на стол?',['Добавь зеркало','Добавь призму','Добавь линзу']]
+  }[s.mode];
+  const quick=[...buttons,'Покажи формулы'];
+  return {key:s.mode,hello,prompt,quick:[quick,quick]}
+ },
+ capture:s=>({mode:s.mode,scene:copy(s.scene)}),
+ open(s,mode,query,visit){
+  if(visit){s.mode=mode;s.scene=copy(visit.scene)}
+  else if(mode!==s.mode){s.mode=mode;s.scene=preset(mode)}
+ },
  local:localOptics,
- create:()=>({scene:restore(),undo:[],paths:[],t:0,rate:1,playing:false}),
+ create(){
+  let mode='spectrum';
+  try{const id=JSON.parse(localStorage.getItem(key))?.mode;if(Object.hasOwn(presets,id))mode=id}catch{}
+  return {mode,scene:restore(),undo:[],paths:[],t:0,rate:1,playing:false}
+ },
  bind,sync,paint:(s,c)=>drawBench(c,s),
- restart(s){change(s,{preset:'spectrum'})},
- snapshot(s){return {scene:s.scene,readings:readings(s).slice(0,8),undoAvailable:!!s.undo.length}},
+ restart(s){change(s,{preset:s.mode})},
+ snapshot(s){return {preset:s.mode,scene:s.scene,readings:readings(s).slice(0,8),undoAvailable:!!s.undo.length}},
  apply(s,act){
   s.warning='';
   try{

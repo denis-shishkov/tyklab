@@ -20,13 +20,13 @@
 #lab[data-stand=optics] .hud{inset:10px 12px auto;align-items:center}
 #lab[data-stand=optics] #optReadout{display:block;color:#d4edff;font-size:12px;font-weight:650;background:#071328a8;border:1px solid #a7deff27;padding:5px 10px;border-radius:10px}
 #lab[data-stand=optics] #editorHead{display:flex;padding:10px;gap:5px;flex:none;border-bottom:1px solid #33425d}
-#editorHead button,.optTools button,.optRotate button,#editorDock select,#count{border-radius:11px;min-height:41px;padding:0 12px;font-size:14px;font-weight:650;gap:8px;color:#cfddf5}
-#editorHead button{flex:1}
+#editorHead :is(a,button),.optTools button,.optRotate button,#editorDock select,#count{border-radius:11px;min-height:41px;padding:0 12px;font-size:14px;font-weight:650;gap:8px;color:#cfddf5}
+#editorHead :is(a,button){flex:1}
 #lab[data-stand=optics] #editorDock{display:block;position:relative;padding:13px 15px 15px;flex:none;border-top:1px solid #32425e;background:#121d31}
 #labStage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .optTools,.optRotate,.optProps,.optLine,#swatches{display:flex;align-items:center;gap:9px}
 .optTools button,.optRotate button,#editorDock select,#count{background:#1b2b47;border:1px solid #31425e}
-#editorHead button:hover,.optTools button:hover,.optRotate button:hover{background:#273c5c}
+#editorHead :is(a,button):hover,.optTools button:hover,.optRotate button:hover{background:#273c5c}
 .optTools button:disabled{opacity:.42;cursor:default}
 .optTools button[data-add]{flex:1}
 .optTools button[data-add]:after{content:'+';color:#b4c6de;font-size:18px;font-weight:500}
@@ -68,7 +68,7 @@ header{padding-top:env(safe-area-inset-top)}
 }
 @media(max-width:880px){
  .hero h1{font-size:clamp(38px,5.7vw,50px)}
- .optLine .world,#editorDock button,#editorHead button,#count{min-height:44px}
+ .optLine .world,#editorDock button,#editorHead :is(a,button),#count{min-height:44px}
  #editorDock select,#count{font-size:16px}
  .optProps{gap:12px}
  .optRotate input,.optProps input{height:38px}
@@ -81,7 +81,7 @@ header{padding-top:env(safe-area-inset-top)}
  #lab[data-stand=optics]{width:96%}
  #lab[data-stand=optics] .crumbs{padding-inline:6px}
  #lab[data-stand=optics] #editorHead{padding:4px;gap:1px}
- #editorHead button{padding:0 4px;font-size:12px}
+ #editorHead :is(a,button){padding:0 4px;font-size:12px}
  #lab[data-stand=optics] #editorDock{padding:7px}
  #lab[data-stand=optics] .hud{inset:5px 6px auto;align-items:flex-start}
  #lab[data-stand=optics] #optReadout{font-size:10px;padding:3px 6px}
@@ -106,7 +106,7 @@ header{padding-top:env(safe-area-inset-top)}
 @media(max-width:380px){
  .opticSymbol{display:none}
  .optTools button{padding:0 3px}
- #editorHead button{font-size:11px;padding:0 2px}
+ #editorHead :is(a,button){font-size:11px;padding:0 2px}
  .optLine .world{font-size:12px;padding:0 6px}
  .optLine .world svg{display:none}
  #labTitle{font-size:11px}

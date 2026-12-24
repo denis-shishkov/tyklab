@@ -70,3 +70,28 @@
 .live .formula{font-size:clamp(14px,1.3vw,18px)}
 @media(min-width:881px) and (max-width:1080px){.hall strong{font-size:16px}.hall strong svg{width:15px}}
 @media(max-height:600px){.workspace aside{max-height:none;position:static}}
+
+#reading:not(:empty){padding:20px 0 32px;max-width:1080px}
+#reading h1{font-size:clamp(25px,3vw,40px);margin:0 0 16px;letter-spacing:-.03em}
+#reading h2{font-size:19px;margin:20px 0 10px}
+#reading p{max-width:76ch;color:#bacce7;line-height:1.6}
+#reading .crumbs{height:48px}
+.pageLinks{display:flex;flex-wrap:wrap;gap:8px}
+.pageLinks a{border:1px solid #344a66;border-radius:12px;background:#142039;min-height:44px;padding:8px 14px;font-size:14px;color:#d4e6ff}
+.pageLinks a:hover{background:#243c60;border-color:#76e3ff}
+#reading:empty{display:none}
+#mechanics{flex:none}
+#editorHead a[aria-current=page]{background:#2b3c58;color:#fff;box-shadow:inset 0 0 0 1px #556d91}
+#editorHead a{justify-content:center;text-align:center}
+
+.roomIntro{display:flex;align-items:center;gap:clamp(16px,3vw,36px);background:#101d31;border:1px solid #293d5c;border-radius:22px;padding-right:24px;overflow:hidden}
+.roomPicture{width:26%;min-width:190px;aspect-ratio:1.15;isolation:isolate;position:relative;flex:none}
+.roomPicture .art{background-position:var(--pos) 92%}
+#reading .roomIntro h2{margin-top:0}
+@media(max-width:710px){
+ .roomIntro{position:relative;display:block;padding:18px;isolation:isolate}
+ .roomPicture{position:absolute;right:-12px;top:-18px;width:144px;min-width:0;z-index:-1;mask-image:linear-gradient(transparent,black 30%,transparent 86%)}
+ #reading .roomIntro h1{font-size:23px;margin-bottom:32px;max-width:65%}
+ #reading .roomIntro h2{font-size:17px}
+ .roomIntro p{font-size:14px}
+}

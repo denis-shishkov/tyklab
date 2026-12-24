@@ -12,16 +12,16 @@ export const base=mode=>({
  rays:true,scale:true,magnify:true,flip:false,principal:false,virtual:mode!=='projector',
  u:mode==='projector'?15:30,f:mode==='projector'?10:15,screen:30,diameter:5,
  first:true,second:false,f2:16,gap:12,index:1.5,flat:false,
- aimX:46,aimY:26,objective:true,ocular:true,prisms:true,fo:20,fe:5,length:25,aperture:3.2,
+ aimX:46,aimY:26,objective:true,ocular:true,prisms:true,inside:true,porro:0,fo:20,fe:5,length:25,aperture:3.2,
  defect:mode==='eye'?-3:0,glasses:false,power:0,near:0,accommodation:0,pupil:4
 });
 export const limits={
  u:[4,90],f:[-40,40],screen:[2,160],diameter:[.5,10],gap:[3,60],f2:[-40,40],index:[1.3,1.8],
- aimX:[0,100],aimY:[0,100],fo:[10,32],fe:[-10,10],length:[2,50],aperture:[1,6],defect:[-6,6],power:[-10,12],
+ aimX:[0,100],aimY:[0,100],fo:[10,32],fe:[-10,10],length:[2,50],aperture:[1,6],porro:[0,3],defect:[-6,6],power:[-10,12],
  near:[0,5],accommodation:[0,6],pupil:[2,8]
 };
-const flags=['rays','scale','magnify','principal','flip','virtual','first','second','flat','objective','ocular','prisms','glasses'];
-const commands=['focus','reset','undo','save','swap'];
+const flags=['rays','scale','magnify','principal','flip','virtual','first','second','flat','objective','ocular','prisms','inside','glasses'];
+const commands=['traceRay','focus','reset','undo','save','swap'];
 function bad(){throw Error('invalid imaging command')}
 export function validateImage(op){
  if(!op||typeof op!=='object'||Array.isArray(op))bad();
@@ -32,7 +32,7 @@ export function validateImage(op){
   }else if(flags.includes(k)||commands.includes(k)){if(typeof v!=='boolean')bad()}
   else if(Object.hasOwn(limits,k)){
    const [lo,hi]=limits[k];
-   if(!Number.isFinite(v)||v<lo||v>hi||(['f','f2','fe'].includes(k)&&Math.abs(v)<(k==='fe'?2:4)))bad()
+   if(!Number.isFinite(v)||k==='porro'&&!Number.isInteger(v)||v<lo||v>hi||(['f','f2','fe'].includes(k)&&Math.abs(v)<(k==='fe'?2:4)))bad()
   }else bad();
   out[k]=v
  }
@@ -60,6 +60,13 @@ export function camera(p){
   // Symmetric thin lenses in air. The two radii have opposite signs.
   radius:mirror?p.flat?null:2*p.f:2*(p.index-1)*p.f}
 }
+export const folded=p=>p.mode==='binoculars'&&p.inside&&p.prisms&&p.objective&&p.ocular&&p.fe>0;
+export const porroSteps=[
+ 'Две призмы Порро стоят под прямым углом друг к другу. Проследи четыре отражения по номерам.',
+ 'Объектив строит перевёрнутое изображение. Верх с низом и лево с правом поменялись местами.',
+ 'Отражения 1 и 2. Первая призма возвращает луч назад и меняет местами верх и низ. Лево и право ещё перепутаны.',
+ 'Отражения 3 и 4. Вторая призма повёрнута на 90° и меняет местами лево и право. Теперь изображение прямое.'
+];
 export function binocular(p){
  // y_out=A y_in+B θ_in, θ_out=C y_in+D θ_in. The paired erecting prisms
  // are represented by a 180° field rotation without optical power.
@@ -90,12 +97,20 @@ export function calculate(p){
 }
 export function update(p,input){
  const op=validateImage(input);
- const {mode,reset,focus,save,swap,undo,...patch}=op;
+ const {mode,reset,focus,traceRay,save,swap,undo,...patch}=op;
  const next={...(reset||mode&&mode!==p.mode?base(mode||p.mode):p),...patch};
  if('index' in patch&&!('f' in patch)&&next.mode==='bench'){
   const f=rnd(next.f*((mode&&mode!==p.mode||reset?1.5:p.index)-1)/(next.index-1),4);
   if(Math.abs(f)<4||Math.abs(f)>40)throw Error('index');
   next.f=f
+ }
+ if(next.mode==='binoculars'){
+  if(traceRay){next.rays=true;next.porro=0}
+  if(traceRay||patch.porro>0||patch.inside===true&&!('prisms' in patch||'objective' in patch||'ocular' in patch||patch.fe<0)){
+   next.inside=true;next.prisms=true;next.ocular=next.objective=true;
+   if(next.fe<0){next.fe=-next.fe;next.length=next.fo+next.fe}
+  }
+  if(!folded(next))next.porro=0
  }
  if('power' in patch&&!('glasses' in patch))next.glasses=true;
  if('f2' in patch&&!('second' in patch))next.second=true;

@@ -1,4 +1,5 @@
-import {calculate,vision,clamp,fmt,sign} from './image-model.js';
+import {drawPorro} from './porro.js';
+import {calculate,folded,vision,clamp,fmt,sign} from './image-model.js';
 const gold='#ffc067',sky='#76e3ff',mint='#68edbd',pink='#ff8498',gray='#aec2dd',white='#eaf3ff';
 const tau=2*Math.PI;
 function line(g,x,y,x1,y1,color,w=1,dash=[]){
@@ -113,12 +114,6 @@ function telescope({g,p,m,w,h,y,small,handles}){
   if(p.objective){dot(g,xf,y,3.8,gold);label(g,'F',xf,y-14,gold)}
   if(p.ocular){dot(g,xe-sx*p.fe,y,3.3,mint);label(g,'F',xe-sx*p.fe,y+16,mint)}
  }
- if(p.prisms){
-  for(const d of [-1,1]){
-   const px=mid+d*Math.min(14,(xe-x)/7),py=y+d*15;
-   g.beginPath();g.moveTo(px-14,py);g.lineTo(px+14,py);g.lineTo(px,py+20*d);g.closePath();g.fillStyle='#6b9fff4d';g.fill();g.strokeStyle='#8dbbfa';g.lineWidth=1;g.stroke()
-  }
- }
  g.save();g.beginPath();g.rect(0,30,w,h-60);g.clip();
  if(p.rays)for(let i=-2;i<=2;i++){
   const a=i/2*span,b=a*m.a,col=i===0?gold:sky;
@@ -133,7 +128,7 @@ function telescope({g,p,m,w,h,y,small,handles}){
  label(g,p.ocular?'Окуляр':'Без окуляра',xe,h-13,sky,small?10:12);
  guide(g,xe,h,mint);handles.push({key:'length',x:xe,step:1/sx});
  label(g,fmt(p.length,1)+' см',mid,small?37:16,gold,11);
- if(p.prisms)label(g,'Призмы ↻',mid,y+48,gray,10)
+ if(p.prisms)label(g,'Путь развёрнут',w*.52,h-34,gray,11)
 }
 // Map vergence monotonically to the opening of the bundle. In the
 // teaching view we expand small differences and bound extreme settings.
@@ -234,8 +229,13 @@ export function diagram(canvas,s){
   for(let i=0;i<w;i+=22)line(g,i,0,i,h,'#8ab2ee13');
   for(let i=y%22;i<h;i+=22)line(g,0,i,w,i,'#8ab2ee13')
  }
- line(g,0,y,w,y,'#b7d5ff78',1,[5,6]);
  s.handles=[];
+ if(folded(s.p)){
+  const progress=s.flight?(performance.now()-s.flight)/3800:-1;
+  drawPorro({g,p:s.p,w,h,small:w<520,progress},{line,lens,dot,label});
+  return
+ }
+ line(g,0,y,w,y,'#b7d5ff78',1,[5,6]);
  const draw=s.p.mode==='eye'?eye:s.p.mode==='binoculars'?telescope:bench;
  draw({g,w,h,y,small:w<520,p:s.p,m:calculate(s.p),handles:s.handles})
 }
