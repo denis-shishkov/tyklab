@@ -176,3 +176,48 @@
 
 .forcePrinciple{margin:8px 0;color:#cbdbf4;font-size:14px;line-height:1.55}
 @media(min-width:711px){#imExtra .imgGroup{display:inline-flex}#imExtra{text-align:center}#imExtra .imgGroup+.imgGroup{margin-left:6px}}
+
+#lab:is([data-stand=feather],[data-stand=free-fall]) #editorHead,
+#lab[data-stand=feather] #editorDock{display:block;flex:none}
+.dropTabs{display:flex;padding:7px;gap:6px;border-bottom:1px solid #2e4564;background:#101b30}
+.dropTabs a{flex:1;min-height:42px;border-radius:11px;background:#1a2a43;color:#cbd9ee;font-size:14px;font-weight:700}
+.dropTabs a:hover{color:white;background:#2c4361}
+#lab[data-stand=feather] :is(.player,.planets,.hud>div,.land,.veil,#hint){display:none}
+#lab[data-stand=feather] .hud{inset:4px 5px auto auto}
+#lab[data-stand=feather] .hud button{width:31px;height:31px}
+#lab[data-stand=feather] .view{height:clamp(365px,48vh,540px);background:radial-gradient(ellipse at 30% 10%,#142c4c,#081427 72%)}
+#lab[data-stand=feather] .instrument:is(.full,:fullscreen){overflow:auto}
+#lab:is([data-stand=feather],[data-stand=free-fall]) .instrument:is(.full,:fullscreen) .view{min-height:285px}
+#lab:is([data-stand=feather],[data-stand=free-fall]) .instrument:is(.full,:fullscreen) .dropTabs{display:none}
+.dropInfo{display:flex;align-items:center;justify-content:space-around;min-height:42px;background:#15243b;color:#e3efff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.dropInfo span:nth-child(2){color:#ffbc72}
+.dropInfo span:nth-child(3){color:#80e5ff}
+#dropTime{width:5.2em;text-align:right}
+.dropBar{padding:10px 8px 0;justify-content:center;gap:6px}
+.dropBar [data-drop=play]{background:var(--hot);color:#281608;font-weight:800;min-width:88px}
+.dropBar [data-drop=pump]{color:#8beaff}
+#dropNote{margin:0 auto;text-align:center;padding:10px 14px 14px;max-width:76ch;color:#c5d6ee;font-size:14px;line-height:1.45}
+@media(max-width:710px){
+ .dropInfo{font-size:clamp(10px,2.95vw,13px)}
+ .dropTabs a{font-size:13px}
+ .dropBar button{padding:5px 9px;min-height:38px}
+ #dropNote{font-size:12px}
+ #lab[data-stand=feather] .view{height:clamp(316px,43vh,404px)}
+ #lab[data-stand=feather] #result b{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) #dropNote{display:none}
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) .view{min-height:225px}
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) .dropBar{padding:4px}
+}
+
+#lab[data-stand=feather] .imgSlider{min-width:0}
+#lab[data-stand=feather] .imgSlider input{min-width:0;width:calc(100% - 8px);margin-inline:4px}
+@media(max-width:470px){
+ #lab[data-stand=feather] .imgParams{grid-template-columns:1fr 1fr}
+ #lab[data-stand=feather] .imgSlider:nth-child(2){grid-column:span 2;grid-row:2}
+ #lab[data-stand=feather] .imgSlider:nth-child(2) span{display:flex;gap:4px;justify-content:space-between}
+ #lab[data-stand=feather] .dropBar{display:grid;grid-template-columns:repeat(6,1fr)}
+ #lab[data-stand=feather] .dropBar button{grid-column:span 2;min-width:0;padding:4px 2px}
+ #lab[data-stand=feather] .dropBar button:nth-child(n+4){grid-column:span 3}
+}

@@ -1,3 +1,4 @@
+import {dropTabs} from './feather.js';
 import {fmt,explanationOnly} from '../assistant.js';
 import {worlds} from '../physics.js';
 import {adjust,launch,step,defaults,coefficients,prediction,remaining,ranges,validateFall,drag} from './fall-model.js';
@@ -100,12 +101,14 @@ export const fall={
  id:'free-fall',name:'Кто упадёт первым?',grades:[9,10],halls:[0],icon:'move-down-right',
  tagline:'Свободное падение и горизонтальный бросок',tags:'механика скорость воздух масса ускорение гравитация траектория два шара планета земля луна',
  prompt:'Спроси про падение…',hello:'Оранжевый шар А отпустим, голубой Б бросим вперёд. Как думаешь, какой коснётся земли раньше? Сделай прогноз или сразу нажми пуск.',
- quick:[['Запусти в замедлении','Включи воздух','Перенеси на Луну','Покажи формулы'],['Почему так?','Покажи график','Сравни массы','Запусти заново']],
+ destination(q){return /^(?:покажи|запусти|сравни|урони|отпусти|открой|брось).*?(?:перо|пёрышко|перышко|пером|ядро|ядром)/iu.test(q)?'feather':null},
+ quick:[['Покажи перо и ядро','Запусти в замедлении','Включи воздух','Покажи формулы'],['Почему так?','Покажи график','Сравни массы','Запусти заново']],
  answer:checkFallAnswer,label:'Высота над землёй, м',extra:['trace','spline','След'],local,
  create(){return {...launch(),playing:false,rate:.5,graph:false,force:false,trace:true}},
  tick:step,
  restart(s){Object.assign(s,launch(s.p),{guess:null,last:null})},
  bind(s,{$,refresh}){
+  $('editorHead').innerHTML=dropTabs('free-fall');
   $('choose').hidden=true;
   $('controls').innerHTML='<div class="params fallParams">'+Object.entries(fields).map(([key,[title]])=>{
    const [min,max,step]=ranges[key];

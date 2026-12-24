@@ -1,3 +1,4 @@
+import {featherAgent} from './feather-agent.js';
 import {forceAgent} from './force-agent.js';
 import {imageAgent} from './image-agent.js';
 import {opticsAgent} from './optics-agent.js';
@@ -44,6 +45,7 @@ export const agents=new Map([
  ['imaging',imageAgent],
  ['pendulum',{rules:`Возможны только {"pendulums":[{"M":1,"L":1,"A":30,"world":"earth"}],"rate":1,"graph":true,"force":true,"playing":true,"theory":true}. Никакого кода и ссылок.
 Меняй параметры по просьбе. Если можно ответить на вопрос с помощью наглядного сравнения, покажи два маятника, сохрани прочие условия. Если вопрос «почему» о текущем опыте, объясни без смены настроек. При изменении установки передай полные условия для одного или двух маятников. Для паузы и включения графика не передавай pendulums. Список заменяет всю установку, сохраняет время и фазу. selected = индекс выбранного маятника с нуля. М — масса в кг от 0.1 до 10 с шагом 0.1 (ключ M латиницей), L — длина в м от 0.25 до 2.5 с шагом 0.05, A — угол в градусах от -65 до 65 целый, world = earth, moon, mars. g = 9.81, 1.62, 3.71. rate = 0.25, 0.5, 1 или 2, меняет только скорость просмотра. graph — график угла, force — стрелки сил, theory — открыть формулу. В values угол angle в радианах, speed в рад/с, tension и weight в Н, period в секундах. Идеальный нелинейный маятник без трения. При угле старта 0 нет колебаний. Не выдумывай числа новых измерений, их добавит симулятор. Не обещай действия вне этих настроек.`+'\n'+displayRules,parse:pendulumAction,reply:checkedReply}],
+ ['feather',featherAgent],
  ['free-fall',{rules:fallRules,parse(input){
    const a={};
    if('fall' in input)a.fall=validateFall(input.fall);

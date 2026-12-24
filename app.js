@@ -217,6 +217,8 @@ function apply(act={}){
 async function ask(q){
  q=q.trim();if(!q)return;
  const submit=$('ask').querySelector('button');if(submit.disabled)return;
+ const target=byId.get(stand.destination?.(q));
+ if(target&&target!==currentPage){address(target);route()}
  submit.disabled=true;$('question').value='';
  const id=++turn,rev=revision,wasFinished=s.finished;controller=new AbortController();
  bubble(q,true);const thinking=bubble('Думаю…');let answer,warning='';

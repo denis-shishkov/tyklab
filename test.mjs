@@ -601,3 +601,54 @@ test('Вектор принимает команды только для сво�
   }
  }
 });
+
+import {chamber,advanceDrop,forecast,tune,validateChamber,travel,properties} from './stands/feather-model.js';
+import {feather} from './stands/feather.js';
+test('Без воздуха ядро и перо достигают дна одновременно на любой высоте',()=>{
+ for(const height of [1,5,15]){
+  const s=chamber();tune(s,{density:0,height});advanceDrop(s,4);
+  assert(s.finished);
+  for(const b of s.bodies){
+   near(b.landed,Math.sqrt(2*height/9.81));
+   near(b.v,Math.sqrt(2*height*9.81))
+  }
+ }
+});
+test('Две камеры · стоп-кадр, сопротивление и время касания без привязки к FPS',()=>{
+ for(const area of [10,80,120]){
+  const s=chamber();tune(s,{area,freeze:true});
+  assert.equal(s.playing,false);assert.equal(s.finished,false);
+  near(s.t,Math.sqrt(10/9.81));near(s.bodies[2].landed,s.bodies[3].landed);
+  if(area===80)assert.equal((5-s.bodies[1].d).toFixed(2),'3.38');
+  for(let n=0;n<2000&&!s.finished;n++)advanceDrop(s,1/75);
+  const t=s.bodies.map(b=>b.landed);
+  assert(t[2]<t[0]&&t[0]<t[1]);t.forEach((v,i)=>near(v,forecast(s.p,i)));
+  assert.equal(s.bodies[1].d,5)
+ }
+});
+test('Откачка сохраняет скорости, а возврат воздуха тормозит быстрое перо',()=>{
+ const s=chamber();advanceDrop(s,.5);
+ const before=structuredClone(s.bodies);tune(s,{density:0});
+ assert.deepEqual(s.bodies,before);near(s.t,.5);
+ const lead=before[0].v-before[1].v;
+ advanceDrop(s,.25);near(s.bodies[0].v-s.bodies[1].v,lead);
+ const fast=s.bodies[1].v;
+ tune(s,{density:100});advanceDrop(s,.05);assert(s.bodies[1].v<fast);
+ assert(s.changed);
+ const a={d:0,v:0},k=properties(s.p,1).k;
+ near(travel(a,1,k).d,Math.log(Math.cosh(Math.sqrt(9.81*k)))/k);
+ assert.throws(()=>validateChamber({density:-1}));assert.throws(()=>validateChamber({area:121}));
+ assert.throws(()=>validateChamber({world:'moon'}))
+});
+test('Вектор открывает опыт с пером и управляет обеими камерами',()=>{
+ const s=feather.create(),agent=agents.get('feather');
+ assert.equal(fall.destination('Покажи перо и ядро'),'feather');
+ assert.equal(fall.destination('Покажи два шара'),null);
+ const ask=q=>feather.apply(s,parseAction(agent,feather.local(q,s).action));
+ ask('Отпусти с 8 м');assert.equal(s.p.height,8);
+ ask('Покажи стоп-кадр');near(s.t,Math.sqrt(16/9.81));
+ ask('Откачай воздух');assert.equal(s.p.density,0);
+ ask('Верни воздух, но опыт не меняй');assert.equal(s.p.density,0);
+ assert.equal(parseAction(agent,{chamber:{freeze:true},playing:true}).playing,false);
+ assert.throws(()=>parseAction(agent,{chamber:{height:99}}))
+});
