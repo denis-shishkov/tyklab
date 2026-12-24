@@ -6,4 +6,3 @@ node_modules/
 index.html
 *.sqlite*
 secrets/
-

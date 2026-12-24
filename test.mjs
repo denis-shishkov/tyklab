@@ -1,0 +1,124 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {config,converse,checkedReply} from './connector.mjs';
+import {server} from './server.mjs';
+import {motion,example,rad} from './physics.js';
+import {local} from './assistant.js';
+import {quota} from './quota.mjs';
+import {mkdtempSync,rmSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {request} from 'node:http';
+const p=example(),input={question:'Сравни Землю и Луну',state:{pendulums:[p]},history:[]};
+test('Периоды в ответе считаются по новым параметрам. Сантиметры и м/с остаются в тексте',()=>{
+ const action={pendulums:[p,{...p,world:'moon',L:.5}]};
+ assert.equal(checkedReply('Вторая нить 50 см. Период 2,51 с против 2,04 с. График включён.',action,input.state),'Вторая нить 50 см. График включён.');
+ assert.equal(checkedReply('А — PERIOD_A, Б — PERIOD_B. Ускорение 1,62 м/с².',action,input.state),'А — 2,04 с, Б — 3,55 с. Ускорение 1,62 м/с².');
+ assert.equal(checkedReply('Период PERIOD_A.',{},input.state),'Период 2,04 с.');
+});
+test('Период, частота и сохранение энергии для трёх планет',()=>{
+ const normal=motion(p);
+ assert(Math.abs(normal.T-2.04099)<.0001);
+ assert.equal(motion({...p,M:10}).T,normal.T);
+ assert.equal(motion({...p,L:2}).T,2*motion({...p,L:.5}).T);
+ for(const world of ['earth','moon','mars'])for(const L of [.25,1,2.5])for(const A of [-65,0,10,30,65]){
+  const m=motion({...p,world,A,L});
+  assert(Math.abs(m.at(m.T/4).angle)<1e-8);
+  assert(Math.abs(m.at(m.T/2).angle+A*rad)<1e-8);
+  assert(Math.abs(m.at(m.T*100).angle-A*rad)<1e-8);
+  for(let i=0;i<100;i++){
+   const {angle,speed,tension}=m.at(i*.011);
+   assert(tension>0);
+   assert(Math.abs(.5*(L*speed)**2+m.g*L*(Math.cos(A*rad)-Math.cos(angle)))<.0004)
+  }
+ }
+});
+test('Локальные команды',()=>{
+ const a=q=>local(q,{p:[p],active:0}).action;
+ assert.equal(a('Поставь длину 1,5 м').pendulums[0].L,1.5);
+ assert.equal(a('Сравни Землю и Луну').pendulums[1].world,'moon');
+ assert.equal(a('Сравни массы').pendulums[1].M,10);
+ assert.equal(a('Замедли время').rate,.25);
+ assert.equal(a('Покажи силы').force,true);
+ assert.equal(a('сравни два угла').pendulums[1].A,65)
+});
+test('Локальное объяснение не должно запустить другой опыт',()=>{
+ const pair=[p,{...p,world:'moon'}];
+ const answer=local('Почему второй отстаёт? Объясни простыми словами, опыт не меняй.',{p:pair,m:pair.map(motion),active:1});
+ assert.deepEqual(answer.action,{});assert.match(answer.text,/2,46/);
+});
+async function listen(s){await new Promise(r=>s.listen(0,'127.0.0.1',r));return 'http://127.0.0.1:'+s.address().port}
+test('Оба скользящих интервала и изоляция IP сохраняются после перезапуска',()=>{
+ const folder=mkdtempSync(join(tmpdir(),'tyklab-')),file=join(folder,'quota.sqlite');
+ let q=quota(file,10,100);
+ try{
+  for(let m=0;m<10;m++){
+   for(let j=0;j<10;j++)assert.equal(q.take('192.0.2.1',m*60000),0);
+   assert(q.take('192.0.2.1',m*60000+1000)>=59);
+  }
+  q.close();q=quota(file,10,100);
+  assert.equal(q.take('192.0.2.1',600000),85800);
+  assert.equal(q.take('192.0.2.2',600000),0);
+  assert.equal(q.take('192.0.2.1',86400000),0)
+ }finally{q.close();rmSync(file);rmdirSync(folder)}
+});
+test('Production IP quota, fallback billing, proxy headers and Retry-After',async()=>{
+ let calls=0;
+ const mock=createServer((req,res)=>{
+  calls++;req.resume();
+  const content=JSON.stringify({confidence:calls===1?.2:1,action:{},text:'Готово'});
+  res.end(JSON.stringify({choices:[{message:{content}}]}));
+ });
+ const url=await listen(mock);
+ const api=server({enabled:true,model:'flash',advanced:'pro',url,threshold:.8},{public:true,minute:2});
+ const target=await listen(api);
+ function ask(ip,xff){
+  return new Promise((ok,fail)=>{
+   const headers={host:'tyklab.ru',origin:'https://tyklab.ru','content-type':'application/json','x-forwarded-for':xff};
+   if(ip)headers['x-real-ip']=ip;
+   const req=request(target+'/api/ask',{method:'POST',headers},res=>{res.resume();ok(res)});
+   req.on('error',fail);req.end(JSON.stringify(input));
+  })
+ }
+ try{
+  assert.equal((await ask(null,'203.0.113.1')).statusCode,403);
+  assert.equal((await ask('192.0.2.1','203.0.113.1')).statusCode,200);assert.equal(calls,2);
+  const blocked=await ask('192.0.2.1','203.0.113.2');
+  assert.equal(blocked.statusCode,429);assert(Number(blocked.headers['retry-after'])>0);assert.equal(calls,2);
+  assert.equal((await ask('192.0.2.2','203.0.113.1')).statusCode,200);assert.equal(calls,3);
+ }finally{api.close();mock.close()}
+});
+test('Проверка двух протоколов, порога уверенности, закрытых маршрутов и неверных команд',async()=>{
+ const calls=[];let bad=false,disabled=false;
+ const mock=createServer(async(req,res)=>{
+  let body='';for await(const chunk of req)body+=chunk;
+  const data=JSON.parse(body),native=req.url==='/v1/messages';
+  if(disabled){res.writeHead(403);res.end(JSON.stringify({error:'The API key test-only is disabled and cannot be used'}));return}
+  calls.push([data.model,req.url,native?req.headers['x-api-key']:req.headers.authorization]);
+  const json=JSON.stringify({confidence:data.model==='fast'?.5:.91,text:'Сравни периоды.',action:{pendulums:[p,{...p,world:'moon',L:bad?600:1}],code:'ignored'}});
+  res.end(JSON.stringify(native?{content:[{type:'text',text:json}]}:{choices:[{message:{content:json}}]}));
+ });
+ const url=await listen(mock),conf=config({AI_PLATFORM_PROVIDER_TYPE:'grok',AI_PLATFORM_API_BASE_URL:url+'/v1/chat/completions',AI_PLATFORM_MODEL_NAME:'fast',AI_PLATFORM_ADVANCED_MODEL_NAME:'deep',AI_PLATFORM_API_TOKEN:'test-only',AI_CONFIDENCE_THRESHOLD:'0.8'});
+ const app=server(conf),origin=await listen(app);
+ try{
+  for(const path of ['/.env','/server.mjs','/api/ask','/api/status','/']){
+   const r=await fetch(origin+path);assert.equal(r.status,['/','/api/status'].includes(path)?200:404);assert(!(await r.text()).includes('test-only'));
+  }
+  const opts={method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(input)};
+  const reply=await(await fetch(origin+'/api/ask',opts)).json();
+  assert.equal(reply.action.pendulums[1].world,'moon');assert(!reply.action.code);
+  assert.equal(reply.model,'deep');
+  assert.deepEqual(calls,[['fast','/v1/chat/completions','Bearer test-only'],['deep','/v1/chat/completions','Bearer test-only']]);
+  assert.deepEqual((await converse({...conf,model:'deep'},{...input,question:'Опыт не меняй, объясни результат'})).action,{});
+  assert.equal((await fetch(origin+'/api/ask',{...opts,headers:{...opts.headers,origin:'https://other.invalid'}})).status,403);
+  const native={...conf,type:'anthropic',url:url+'/v1/messages',model:'deep'};
+  assert.equal((await converse(native,input)).confidence,.91);
+  assert.deepEqual(calls.at(-1),['deep','/v1/messages','test-only']);
+  assert.deepEqual((await converse({...conf,advanced:''},input)).action,{});
+  bad=true;await assert.rejects(converse(conf,input));
+  disabled=true;
+  const err=await fetch(origin+'/api/ask',opts);
+  assert.equal(err.status,502);assert.deepEqual(await err.json(),{error:'disabled_key'});
+ }finally{app.close();mock.close()}
+});

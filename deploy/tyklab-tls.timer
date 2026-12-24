@@ -1,0 +1,11 @@
+[Unit]
+Description=Provision TykLab HTTPS after DNS propagation, then check for renewal
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=tyklab-tls.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+*
+!package*.json
+!*.js
+!*.mjs
+!*.css
+!layout.html
+!atlas.png
+!vector.png

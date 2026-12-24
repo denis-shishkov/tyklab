@@ -1,0 +1,11 @@
+[Unit]
+Description=TykLab certificate via Compose and nginx activation
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tyklab/repo
+EnvironmentFile=/opt/tyklab/edge.env
+ExecStart=/bin/bash deploy/tls.sh
+TimeoutStartSec=5min
