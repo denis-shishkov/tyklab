@@ -1,3 +1,4 @@
+import {drawInstrument,trackable} from './instrument-view.js';
 import {drawPorro} from './porro.js';
 import {calculate,folded,vision,clamp,fmt,sign} from './image-model.js';
 const gold='#ffc067',sky='#76e3ff',mint='#68edbd',pink='#ff8498',gray='#aec2dd',white='#eaf3ff';
@@ -236,6 +237,11 @@ export function diagram(canvas,s){
   return
  }
  line(g,0,y,w,y,'#b7d5ff78',1,[5,6]);
+ if(trackable(s.p)){
+  const progress=s.flight?(performance.now()-s.flight)/3800:-1;
+  drawInstrument({g,w,h,y,small:w<520,p:s.p,m:calculate(s.p),handles:s.handles,progress},{line,lens,dot,ray,label,guide,arrow});
+  return
+ }
  const draw=s.p.mode==='eye'?eye:s.p.mode==='binoculars'?telescope:bench;
  draw({g,w,h,y,small:w<520,p:s.p,m:calculate(s.p),handles:s.handles})
 }

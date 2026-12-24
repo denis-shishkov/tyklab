@@ -1,4 +1,6 @@
-import {folded,porroSteps,encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
+import {instruments,instrumentUI,instrumentParams,insight,instrumentTheory,presets} from './instrument-ui.js';
+import {trackable} from './instrument-view.js';
+import {scope,advanced,projection,folded,porroSteps,encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
 import {display,orientation} from './image-art.js';
 import {diagram} from './image-view.js';
 import {localImage,prepareImage,imageGuide} from './image-agent.js';
@@ -36,6 +38,7 @@ const control=(key,text,step=.5,min=limits[key][0],max=limits[key][1])=>
  '<label class="imgSlider"><span>'+text+' <output id="imVal'+key+'"></output></span><input aria-label="'+text+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-param="'+key+'"></label>';
 const group=(...nodes)=>'<div class="imgGroup">'+nodes.join('')+'</div>';
 function inputs(p){
+ if(advanced(p))return instrumentParams(p,{control});
  if(p.mode==='eye')return group(buttons('eye',eyes))+
   '<div class="imgParams">'+control('defect','Рефракция',.25)+control('power','Очки',.125)+control('near','До предмета',.25)+control('accommodation','Аккомодация',.25)+control('pupil','Зрачок',.5)+'</div>'+
   group(action('far','Вдаль'),action('read','Читать с 25 см'));
@@ -52,6 +55,7 @@ function inputs(p){
 function theory(p,m){
  const eq=s=>'<div class="formula">'+s+'</div>';
  const box=(head,body)=>'<div class="calc blue"><strong>'+head+'</strong>'+body+'</div>';
+ if(advanced(p))return instrumentTheory(p,m,box,eq);
  if(p.mode==='eye'){
   const t=vision(p,false),l=m.lens,correction=p.glasses?p.power:0;
   return box('Как сдвигается фокус',eq('Pгл = 60 + A = 60 + '+fmt(p.accommodation)+' = <b>'+fmt(l)+' дптр</b>')+
@@ -94,6 +98,7 @@ function theory(p,m){
   '<p>D — диаметр входного отверстия, s — до экрана. A и C описывают высоту и наклон луча от осевой точки на выходе при единичной высоте на входе. Модель тонких линз и сферических зеркал использует малые углы. Учитывается расфокусировка, без дифракции, аберраций и изменения яркости.</p>'
 }
 function lesson(p,m){
+ if(instruments(p))return insight(p,m);
  if(p.mode==='eye'){
   const guide=p.glasses&&p.rays&&Math.abs(p.power)>.001?' Розовый пунктир показывает, как шли бы лучи без очков.':'';
   if(m.sharp){
@@ -122,8 +127,9 @@ function bind(s,{$,refresh}){
  $('settingsTitle').textContent='Конструктор';
  $('editorHead').innerHTML='<div class="imTabs">'+Object.entries(modes).map(([k,v])=>'<a href="'+screen('imaging',k).path+'" data-mode="'+k+'">'+v+'</a>').join('')+'</div><div class="imPair">'+
   ['Before','After'].map(k=>'<div><div class="imCaption" id="imTitle'+k+'"></div><canvas id="im'+k+'"></canvas></div>').join('')+'</div>';
- $('editorDock').innerHTML=binocularTools()+'<div id="imStatus"></div><div id="imEyeTools" hidden><label><input type="checkbox" id="imGlasses"> В очках</label><label><input type="checkbox" id="imMagnify"> Увеличить отклонения</label></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
+ $('editorDock').innerHTML=binocularTools()+'<div id="imExtra" hidden></div><p id="imInsight" hidden></p><div id="imStatus"></div><div id="imEyeTools" hidden><label><input type="checkbox" id="imGlasses"> В очках</label><label><input type="checkbox" id="imMagnify"> Увеличить отклонения</label></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
  $('controls').innerHTML='<div class="imgGroup imSubject"><label>Предмет <select id="imObject">'+selectOptions(objects)+'</select></label><button id="imPhoto">Свой слайд</button><input id="imFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+action('save','Запомнить')+action('swap','Сравнить')+'<button id="imCopy">Ссылка на опыт</button></div><div id="imShare" hidden><label>Ссылка на настройки без личного слайда<input type="text" readonly id="imURL"></label></div><div id="imInputs"></div><p id="imLesson"></p><p id="imSafety" hidden>Учебная модель. Для подбора реальных очков нужен специалист.</p><a class="imLink" href="/optics/laser/">Открыть стол с лазером и призмами ↗</a>';
+ if(s.movie){cancelAnimationFrame(s.movie);s.movie=0}
  s.lastMode='';s.cache='';
  $('imGlasses').onchange=e=>{
   const on=e.target.checked,match=vision(s.p).match;
@@ -148,11 +154,14 @@ function bind(s,{$,refresh}){
    const step=Number(button.dataset.porro);
    return act({porro:p.porro===step?0:step,rays:true})
   }
+  if(command==='photo'){
+   const a=document.createElement('a');a.download='tyklab.png';a.href=$('imAfter').toDataURL();a.click();return
+  }
   if(command==='trace')return act({traceRay:true});
   if(eye)return act({defect:{normal:0,myopia:-3,hyperopia:3}[eye],glasses:false,power:0,near:0,accommodation:0});
   if(mirror)return act(mirror==='flat'?{flat:true}:{f:(mirror==='concave'?1:-1)*Math.abs(p.f)});
   if(k)return act({[k]:!p[k]});
-  const actions={
+  const actions={...presets(p),
    inside:{inside:true,porro:0,rays:true},unfold:{inside:false},
    focus:p.mode==='eye'||p.mode==='binoculars'?{focus:true}:{focus:true,virtual:false},
    save:{save:true},swap:{swap:true},undo:{undo:true},
@@ -226,7 +235,7 @@ function bind(s,{$,refresh}){
   refresh()
  }
  left.onpointerdown=e=>{
-  if(s.p.mode!=='binoculars'||aim)return;
+  if(s.p.mode!=='binoculars'&&!scope(s.p)||aim)return;
   aim={id:e.pointerId,prev:s.p};left.setPointerCapture(e.pointerId);e.preventDefault();moveAim(e)
  };
  left.onpointermove=e=>{if(aim?.id===e.pointerId)moveAim(e)};
@@ -254,17 +263,17 @@ function bind(s,{$,refresh}){
    s.p=update(old,{...patch,u:clamp(rnd(old.u+shift,3),4,90)});refresh();return
   }
   const v=drag.prev[k]+dx;
-  s.p=update(s.p,{[k]:rnd(clamp(v,...limits[k]),1)});refresh()
+  s.p=update(s.p,{[k]:rnd(clamp(v,...limits[k]),k==='sensor'?3:k==='length'?2:1)});refresh()
  };
  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
   if(drag?.id===e.pointerId){remember(s,drag.prev);drag=null;refresh()}
  }
 }
-const units={index:'',power:' дптр',defect:' дптр',pupil:' мм',accommodation:' дптр'};
+const units={micro:'×',stop:'',fps:' кадр/с',index:'',power:' дптр',defect:' дптр',pupil:' мм',accommodation:' дптр'};
 function sync(s,$){
  const p=s.p,m=calculate(p),mode=p.mode,eye=mode==='eye',bin=mode==='binoculars';
  const inside=folded(p);
- if(p.porro||!p.rays)s.flight=0;
+ if(p.porro||!p.rays||!inside&&!trackable(p))s.flight=0;
  $('imBin').hidden=!bin;$('imWalk').hidden=!inside;
  $('imBin').querySelector('[data-do=inside]').setAttribute('aria-pressed',inside);
  $('imBin').querySelector('[data-do=unfold]').setAttribute('aria-pressed',!inside);
@@ -272,7 +281,9 @@ function sync(s,$){
  if(inside){
   for(const el of $('imWalk').querySelectorAll('[data-porro]'))el.setAttribute('aria-pressed',Number(el.dataset.porro)===p.porro);
   $('imPathText').textContent=p.rays?porroSteps[p.porro]:'Лучи скрыты. Запусти «Путь луча», чтобы увидеть четыре отражения.'
- }else s.flight=0;
+ }
+ $('imExtra').hidden=$('imInsight').hidden=!instruments(p);
+ if(instruments(p))$('imInsight').textContent=insight(p,m);
  $('labStage').style.touchAction=inside||eye?'pan-y':'none';
  $('labStage').style.cursor=inside||eye?'default':'ew-resize';
  $('imEyeTools').hidden=!eye;
@@ -281,12 +292,18 @@ function sync(s,$){
  if(eye)$('labStage').setAttribute('aria-label',describe(p)+(p.magnify?'. Отклонения лучей и фокуса увеличены.':'. Схема в масштабе.'));
  else $('labStage').setAttribute('aria-label',modes[mode]+'. '+describe(p)+(inside?' '+porroSteps[p.porro]:''));
  if(s.lastMode!==mode){
+  s.flight=0;
   $('imInputs').innerHTML=inputs(p);s.lastMode=mode;
-  const [k,caption,min,max,step]=eye?['power','Очки',-10,12,.125]:bin?['length','Окуляр',2,50,.1]:['screen','Экран',2,160,.5];
+  $('imExtra').innerHTML=instrumentUI(p,{action,toggle,control,group});
+  const [k,caption,min,max,step]=eye?['power','Очки',-10,12,.125]:mode==='camera'?['sensor','Матрица',2,17,.001]:bin||scope(p)?['length','Окуляр',2,50,.1]:['screen','Экран',2,160,.5];
   $('imFast').innerHTML='<label>'+caption+'<input aria-label="'+caption+' на схеме" type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-quick="'+k+'"><output></output></label>'
  }
  const q=$('imFast').querySelector('input'),key=q.dataset.quick;
- q.value=p[key];$('imFast').querySelector('output').textContent=eye?sign(p.power,3)+' дптр':fmt(p[key])+' см';
+ q.value=p[key];$('imFast').querySelector('output').textContent=eye?sign(p.power,3)+' дптр':fmt(p[key],key==='sensor'?3:2)+' см';
+ for(const el of $('imExtra').querySelectorAll('[data-do]')){
+  const index=['both','upper','lower'].indexOf(el.dataset.do);
+  if(index>=0){el.setAttribute('aria-pressed',p.point===index);el.disabled=!projection(p)}
+ }
  const name=p.defect===0?'normal':p.defect<0?'myopia':'hyperopia';
  const mirror=p.flat?'flat':p.f>0?'concave':'convex';
  for(const el of $('lab').querySelectorAll('[data-mode],[data-toggle],[data-eye],[data-mirror]')){
@@ -303,11 +320,12 @@ function sync(s,$){
  $('imShare').hidden=true;$('imCopy').title='Скопировать настройки без личного слайда';
  $('imObject').value=s.custom?'':p.object;
  $('imPhoto').textContent=s.custom?'Убрать слайд':'Свой слайд';$('imPhoto').title='Файл остаётся на устройстве';
- $('imBefore').classList.toggle('aimable',bin);
- $('imTitleBefore').textContent=eye?'Без очков':bin?'Наведи на деталь':mode==='projector'?'Слайд':'Предмет';
- $('imTitleAfter').textContent=eye?(p.glasses?'Очки · '+sign(p.power,3)+' дптр':'Очки сняты'):bin?'В окуляре':p.virtual?(m.type==='infinity'?'Образ на ∞':'Расчётный образ'):'На экране · '+fmt(p.screen,1)+' см';
- $('imStatus').textContent=describe(p)+(!eye&&!bin&&!p.virtual?' · '+(m.sharp?'Резко':'Расфокус'):'');
+ $('imBefore').classList.toggle('aimable',bin||scope(p));
+ $('imTitleBefore').textContent=mode==='microscope'?'Препарат · обзор 5×':eye?'Без очков':mode==='camera'?'Сцена':bin||scope(p)?'Наведи на деталь':mode==='projector'?'Слайд':'Предмет';
+ $('imTitleAfter').textContent=eye?(p.glasses?'Очки · '+sign(p.power,3)+' дптр':'Очки сняты'):mode==='camera'?(p.raw?'На матрице':'Готовый кадр'):bin||scope(p)?'В окуляре':p.virtual?(m.type==='infinity'?'Образ на ∞':'Расчётный образ'):'На экране · '+fmt(p.screen,1)+' см';
+ $('imStatus').textContent=describe(p)+(!eye&&!bin&&!p.virtual&&(mode!=='projector'||p.lamp)?' · '+(m.sharp?'Резко':'Расфокус'):'');
  $('imFocus').textContent=eye?'Настроить очки':'Навести резкость';
+ $('imLesson').hidden=instruments(p);
  $('imLesson').textContent=lesson(p,m)+(!eye&&!bin?' Обе картинки в одном масштабе. Перетащи предмет, линзу или экран на схеме.'+(p.principal?' Главные лучи строятся для идеального прибора без ограничения по диаметру.':''):'');$('imSafety').hidden=!eye;
  $('editorDock').querySelector('[data-do=undo]').disabled=!s.undo.length;
  $('controls').querySelector('[data-do=swap]').disabled=!s.saved;
@@ -330,15 +348,22 @@ export const imaging={
  },
  create(){return {p:load(),undo:[],saved:null,handles:[],t:0,rate:1,playing:false}},
  restart(s){change(s,{reset:true});s.custom=null;s.cache=''},
- bind,sync,local:localImage,prepare:prepareImage,
+ bind,sync,local:localImage,
+ prepare(q,p,action){
+  // Resolve a direct camera command even if the provider only replied with text.
+  if(!action?.image&&/^(включи|открой|покажи) (видео|фото)?камеру( на \d{1,2} кадр[а-я]* в секунду)?( и покажи готовый кадр)?[.!]?$/iu.test(q)){
+   return {...localImage(q,{p}).action,explicitCamera:true}
+  }
+  return prepareImage(q,p,action)
+ },
  paint(s,c,$){
-  if(s.replay&&folded(s.p)){
+  if(s.replay&&(folded(s.p)||trackable(s.p))){
    s.replay=false;
    const bounds=c.getBoundingClientRect();
    if(bounds.bottom<0||bounds.top>innerHeight)c.scrollIntoView({block:'center',behavior:'instant'});
    const start=s.flight=performance.now();
    function frame(now){
-    if(start!==s.flight||!folded(s.p)||!$('imWalk')||$('lab').hidden)return;
+    if(start!==s.flight||!folded(s.p)&&!trackable(s.p)||!$('imWalk')||$('lab').hidden)return;
     if(now-start>=3800)s.flight=0;
     diagram(c,s);
     if(s.flight)requestAnimationFrame(frame)
@@ -346,6 +371,21 @@ export const imaging={
    requestAnimationFrame(frame)
   }
   diagram(c,s);
+  const video=s.p.video&&s.p.mode==='camera';
+  if(video&&!s.movie){
+   const el=$('imAfter'),start=performance.now();
+   let last=-1,frame=-1;
+   function play(now){
+    if(!s.p.video||s.p.mode!=='camera'||el!==$('imAfter')||$('lab').hidden){
+     s.movie=0;return
+    }
+    const t=(now-start)/1000,k=Math.floor(t*s.p.fps);
+    if(now-last>30){display($('imBefore'),s.p,false,s.custom,t);last=now}
+    if(frame!==k){display(el,s.p,true,s.custom,t);frame=k}
+    s.movie=requestAnimationFrame(play)
+   }
+   s.movie=requestAnimationFrame(play)
+  }
   const cache=JSON.stringify(s.p)+'-'+$('imAfter').clientWidth+'-'+$('imAfter').clientHeight;
   if(cache!==s.cache){
    if(folded(s.p))$('imWalk').querySelectorAll('canvas').forEach((el,i)=>orientation(el,s.p,s.custom,i+1));
@@ -358,5 +398,8 @@ export const imaging={
   try{const priorMode=s.p.mode;change(s,act.image);if(act.image.object||act.image.mode&&act.image.mode!==priorMode){s.custom=null;s.cache=''}return modes[s.p.mode]+' · '+describe(s.p)}
   catch(e){s.warning=message(e);return ''}
  },
- answer(text,s){return s.warning||text}
+ answer(text,s,q,action){
+  if(s.warning)return s.warning;
+  return action.explicitCamera?insight(s.p,calculate(s.p)):text
+ }
 };

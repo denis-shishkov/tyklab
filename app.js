@@ -44,6 +44,7 @@ function mount(){
  $('result').hidden=true;$('result').replaceChildren();$('theory').open=false;
  catalog.setHall(stand.halls[0]);
  for(const id of ['editorHead','editorDock','controls'])$(id).onclick=null;
+ $('controls').oninput=null;
  $('editorDock').replaceChildren();$('editorHead').replaceChildren();$('plot').hidden=true;
  $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
  if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];

@@ -1,9 +1,10 @@
+import {newton,hooke} from './stands/force.js';
 import {imaging} from './stands/imaging.js';
 import {optics} from './stands/optics.js';
 import {fall} from './stands/fall.js';
 import {pendulum} from './stands/pendulum.js';
 
-export const stands=[imaging,optics,fall,pendulum];
+export const stands=[newton,hooke,imaging,optics,fall,pendulum];
 import {rooms,halls,experiments,illustration} from './stands/pages.js';
 const entries=experiments.map(d=>{
  const stand=stands.find(item=>item.id===d.stand);

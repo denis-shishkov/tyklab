@@ -1,6 +1,6 @@
 // Original high-contrast subjects. Render once, then image the entire object
 // through the same linear system that draws the ray diagram.
-import {camera,vision,binocular,clamp} from './image-model.js';
+import {camera,vision,binocular,clamp,calculate,scope,projection} from './image-model.js';
 const art=new Map();
 const TAU=Math.PI*2;
 function point(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
@@ -73,6 +73,34 @@ function subject(name){
   rect(g,34,297,54,4,'#31a683');rect(g,512,297,54,4,'#31a683');
   rect(g,34,350,54,4,'#ef6956');rect(g,512,350,54,4,'#ef6956')
  }
+ if(name==='saturn'){
+  rect(g,0,0,600,400,linear(g,0,400,['#080921','#1e1947','#080b20']));
+  for(let i=1;i<=580;i++)point(g,(i*731.3)%600,(i*i*127.39)%400,i%37?.6:1.55,i%4?'#b8defc':'#ffc899');
+  g.save();g.translate(300,200);g.rotate(-.27);
+  const rings=front=>{
+   for(let i=33;i<54;i+=.8){
+    if(i>44&&i<46)continue;
+    g.beginPath();g.ellipse(0,0,i,i*.26,0,front?0:Math.PI,front?Math.PI:TAU);
+    g.strokeStyle=i>46?'#e7d0ac90':i<38?'#aab5c886':'#fff0c8cc';g.lineWidth=.8;g.stroke()
+   }
+  };
+  rings(false);g.save();point(g,0,0,27,'#edc48a');g.clip();
+  for(let i=0;i<18;i++)rect(g,-30,i*3-27,60,2,['#93644748','#ffdea0aa','#9a737361','#ffefc591'][i%4]);
+  const shade=g.createRadialGradient(-12,-10,5,0,0,28);shade.addColorStop(0,'#ffecb850');shade.addColorStop(.7,'#421e3f33');shade.addColorStop(1,'#291531d0');rect(g,-30,-30,60,60,shade);
+  g.restore();rings(true);point(g,75,-14,3,'#efe5c3');point(g,-104,9,2,'#acb8d7');g.restore()
+ }
+ if(name==='cells'){
+  rect(g,0,0,600,400,'#082c44');
+  for(let i=-1;i<11;i++)for(let j=-1;j<10;j++){
+   const x=i*62+(j%2?31:0),y=45*j+20;
+   const gel=g.createRadialGradient(x+8,y,1,x,y,32);gel.addColorStop(0,'#244d75');gel.addColorStop(.8,'#168f91');gel.addColorStop(1,'#8edba6');
+   g.beginPath();for(let n=0;n<6;n++){const a=(n+.5)*Math.PI/3;g.lineTo(x+34*Math.cos(a),y+28*Math.sin(a))}
+   g.closePath();g.fillStyle=gel;g.fill();g.strokeStyle='#7becbb';g.lineWidth=1.6;g.stroke();
+   const u=x+8*Math.sin(i+3*j),v=y+6*Math.cos(2*i+j);
+   point(g,u,v,8,'#a6efec');point(g,u,v,7,'#203c79');point(g,u-2,v+2,3,'#d796e0');
+   for(let n=0;n<13;n++){const a=n*2.4+i*j;point(g,x+21*Math.cos(a),y+16*Math.sin(a),1.2+(n%3)/3,'#b9ec75')}
+  }
+ }
  if(name==='rocket'){
   rect(g,0,0,600,400,linear(g,0,400,['#142459','#345ba0','#e196ae']));
   for(let i=0;i<84;i++)point(g,i*79%595,i*i*37%397,i%3+1,'#eee8ffd0');
@@ -133,13 +161,34 @@ export function orientation(canvas,p,custom,step){
  // Asymmetric fiducial stays legible even with a symmetric subject.
  polygon(g,'#ffb644',[-83,-53],[-46,-53],[-83,-16])
 }
-export function display(canvas,p,right,custom){
+export function display(canvas,p,right,custom,time=0){
  const img=custom||subject(p.object),ratio=Math.min(devicePixelRatio,2);
  const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
  if(!w||!h)return;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const g=canvas.getContext('2d');g.clearRect(0,0,w,h);
  const size=Math.min(w,1.5*h);
+ if(scope(p)){
+  const m=calculate(p),x=p.aimX/100,y=p.aimY/100;
+  const zoom=Math.abs(m.mag)/(p.mode==='microscope'?5:1);
+  if(!right){
+   expose(g,img,w,h,size,1,0);
+   g.strokeStyle='#ffd485';g.lineWidth=2*ratio;
+   g.beginPath();g.arc(w/2+size*(x-.5),h/2+size*2/3*(y-.5),Math.max(7*ratio,h*.45/zoom),0,TAU);g.stroke()
+  }else{
+   g.save();g.beginPath();g.arc(w/2,h/2,.485*Math.min(w,h),0,TAU);g.clip();
+   expose(g,img,w,h,size*zoom,-1,Math.min(w*.14,m.blur*w/.26),false,x,y);g.restore()
+  }
+  return
+ }
+ if(p.mode==='camera'){
+  const m=calculate(p),dx=p.video?.15*Math.sin(2.6*(right?Math.floor(time*p.fps)/p.fps:time)):0;
+  g.save();g.beginPath();g.rect((w-size)/2,(h-size*2/3)/2,size,size*2/3);g.clip();
+  expose(g,img,w,h,right?size*10*Math.abs(m.mag):size,right&&p.raw?-1:1,right?m.blur*size/3.6:0,false,.5+dx);
+  if(right){g.fillStyle=m.light<1?'rgba(0,0,0,'+(1-Math.sqrt(m.light))+')':'rgba(255,255,255,'+Math.min(.5,(m.light-1)*.14)+')';g.fillRect(0,0,w,h)}
+  g.restore();return
+ }
+ if(p.mode==='projector'&&right&&!p.lamp)return;
  if(p.mode==='eye'){
   const r=vision(p,right&&p.glasses);
   const width=(p.object==='chart'?size*.92:Math.max(w,h*1.5))*r.scale;
@@ -167,10 +216,18 @@ export function display(canvas,p,right,custom){
  }
  const m=camera(p);
  const field=p.virtual&&m.mag!==null?Math.max(18,9*Math.abs(m.mag)):18;
- if(!right){expose(g,img,w,h,size*8/field,p.flip?-1:1,0);return}
+ function marks(factor){
+  if(!projection(p)||!p.rays||right&&!m.sharp)return;
+  for(const i of [1,-1]){
+   if(p.point&&p.point!==(i>0?1:2))continue;
+   const y=h/2-i*(p.flip?-1:1)*2.35*size/field*factor;
+   point(g,w/2,y,4.5*ratio,'#182439');point(g,w/2,y,3.2*ratio,i>0?'#ff9566':'#63dbff')
+  }
+ }
+ if(!right){expose(g,img,w,h,size*8/field,p.flip?-1:1,0);marks(1);return}
  if(p.virtual&&m.type==='infinity')return;
  const mag=p.virtual?m.mag:m.screenMag;
  // Object is 8 cm wide, same scale on the left and right. Crop outside the frame.
  const width=size*8/field*Math.abs(mag),radius=p.virtual?0:m.blur*size/field;
- expose(g,img,w,h,Math.min(width,100*size),(mag<0?-1:1)*(p.flip?-1:1),radius,m.mirror)
+ expose(g,img,w,h,Math.min(width,100*size),(mag<0?-1:1)*(p.flip?-1:1),radius,m.mirror);marks(mag)
 }

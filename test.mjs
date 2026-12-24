@@ -524,3 +524,80 @@ test('Порядковый номер призмы не совпадает с н
  assert.throws(()=>agent.parse({image:{part:'lens3'}}));
  assert.deepEqual(imaging.prepare('Зачем нужна первая призма?',settings,{}),{})
 });
+
+import {create as experiment,changeForce,advance,forces,equilibrium,validateForce} from './stands/force-model.js';
+import {newton,hooke} from './stands/force.js';
+import {presets as opticalPresets} from './stands/instrument-ui.js';
+test('Проектор сохраняет ориентацию оригинала после второго переворота',()=>{
+ const p=base('projector');
+ for(const n of [2,4]){
+  const q=update(p,opticalPresets(p)['zoom'+n]),m=calculate(q);
+  near(m.mag,-n);near(m.screenMag,-n);assert(m.sharp);
+  const turned=update(q,{flip:true});
+  assert.match(imaging.snapshot({p:turned}).description,/прямо относительно/);
+  assert.equal(update(turned,{lamp:false,traceRay:true}).lamp,true)
+ }
+});
+test('Микроскоп, телескоп и камера проверяют фокус и сохраняют параметры ссылки',()=>{
+ for(const mode of ['microscope','telescope','camera']){
+  const p=base(mode),m=calculate(p);
+  assert(m.sharp);
+  const q=update(p,mode==='camera'?{video:true,fps:24,sensor:8}:{length:10});
+  assert.equal(calculate(q).sharp,false);
+  const r=update(q,{focus:true});assert(calculate(r).sharp);
+  assert.deepEqual(decodeScene(encodeScene(r).split('?')[1]),r);
+  if(mode==='microscope'){
+   near(m.mag,-20);near(1/m.fo,1/m.u+1/m.v);near(-m.v/m.u,-4);
+   near(calculate(update(p,opticalPresets(p).high)).mag,-40)
+  }else if(mode==='telescope'){
+   near(m.mag,-6);near(m.target,28);near(calculate(update(p,opticalPresets(p).high)).mag,-12)
+  }else{
+   near(1/m.v,1/p.focal-1/p.distance);near(calculate(update(p,{stop:8})).light,.25)
+  }
+  for(const q of imaging.guide({p}).quick[0]){
+   const op=imaging.local(q,{p}).action.image;
+   if(op)assert.equal(update(p,op).mode,mode)
+  }
+ }
+ assert.throws(()=>validateImage({fps:0}));assert.throws(()=>validateImage({point:3}))
+});
+test('Инерция и трение вплоть до остановки без обратного разгона',()=>{
+ const s=experiment('inertia');advance(s,2);
+ near(s.carts[0].x,6);near(s.carts[0].v,3);
+ changeForce(s,{drag:2});advance(s,3);
+ near(s.carts[0].x,8.25);near(s.carts[0].v,0);near(forces(s,0).a,0);
+ changeForce(s,{thrust:1});advance(s,1);near(s.carts[0].v,0)
+});
+test('Второй закон сохраняет пройденный путь и скорость при изменении силы',()=>{
+ const s=experiment('acceleration');advance(s,1);
+ near(s.carts[0].v,4);near(s.carts[1].v,2);near(s.carts[0].x,2);
+ changeForce(s,{thrust:0});advance(s,1);near(s.carts[0].x,6);near(s.carts[0].v,4)
+});
+test('Третий закон даёт противоположные импульсы при разных массах',()=>{
+ const s=experiment('interaction');changeForce(s,{mass:1,massB:3});
+ near(forces(s,0).net,-forces(s,1).net);advance(s,.5);advance(s,.3);
+ near(s.carts[0].v,-2.4);near(s.carts[1].v,.8);near(forces(s,0).a,0);
+ near(s.carts[0].x+3*s.carts[1].x,0)
+});
+test('Закон Гука, период без затухания, колебания и переход на Луну',()=>{
+ const s=experiment('spring');near(equilibrium(s.p),.0981);
+ changeForce(s,{mark:true});changeForce(s,{load:.8,mark:true});near(s.x,.1962);
+ assert.equal(s.points.length,2);
+ changeForce(s,{stiffness:80,mark:true});near(s.x,.0981);assert.equal(s.points.length,1);
+ changeForce(s,{damping:false,stretch:true});advance(s,Math.PI/10);
+ near(s.x,-.0019);near(s.v,0);advance(s,Math.PI/10);near(s.x,.1981);
+ changeForce(s,{damping:true,world:'moon'});advance(s,10);near(s.x,.0162);
+ changeForce(s,{load:0});near(s.x,0)
+});
+test('Вектор принимает команды только для своего механического стенда',()=>{
+ assert.throws(()=>validateForce({stiffness:30},'newton'));
+ assert.throws(()=>validateForce({mass:1},'hooke'));
+ assert.throws(()=>validateForce({stiffness:0},'hooke'));
+ for(const stand of [newton,hooke]){
+  const s=stand.create(),agent=agents.get(stand.id);
+  for(const q of stand.guide(s).quick[0]){
+   const a=parseAction(agent,stand.local(q,s).action);
+   stand.apply(s,a);assert(stand.snapshot(s).measurements)
+  }
+ }
+});
