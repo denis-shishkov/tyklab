@@ -1,7 +1,7 @@
 import {encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
 import {display} from './image-art.js';
 import {diagram} from './image-view.js';
-import {localImage} from './image-agent.js';
+import {localImage,exactFocus} from './image-agent.js';
 const key='tyklab.image.v1';
 function load(){
  try{const p=validateImage(JSON.parse(localStorage.getItem(key)));return update(base(p.mode||'projector'),p)}
@@ -280,7 +280,7 @@ export const imaging={
  fromLink(search){return {...this.create(),p:decodeScene(search)}},
  create(){return {p:load(),undo:[],saved:null,handles:[],t:0,rate:1,playing:false}},
  restart(s){change(s,{reset:true});s.custom=null;s.cache=''},
- bind,sync,local:localImage,
+ bind,sync,local:localImage,prepare:exactFocus,
  paint(s,c,$){
   diagram(c,s);
   const cache=JSON.stringify(s.p)+'-'+$('imAfter').clientWidth+'-'+$('imAfter').clientHeight;

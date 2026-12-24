@@ -382,3 +382,12 @@ test('Ссылки на опыт сохраняют только провере�
  assert.throws(()=>decodeScene('mode=eye&file=photo'));
  assert.throws(()=>decodeScene('mode=bench&__proto__=bad'))
 });
+
+test('Точная коррекция модели учитывает расстояние до очков и уважает заданное вручную значение',()=>{
+ const p=base('eye'),approx={image:{glasses:true,power:-3}};
+ assert.equal(vision(update(p,approx.image)).sharp,false);
+ const action=imaging.prepare('Покажи коррекцию очками, настрой их точно',p,approx);
+ assert(vision(update(p,action.image)).sharp);
+ assert.deepEqual(imaging.prepare('Поставь −3 дптр',p,approx),approx);
+ assert.deepEqual(imaging.prepare('Настрой очки точно, но опыт не меняй',p,{}),{})
+});

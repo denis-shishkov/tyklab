@@ -175,6 +175,7 @@ async function ask(q){
  // A response can arrive after impact. Never launch another trial by accident.
  if(!wasFinished&&s.finished&&answer.action?.playing&&!answer.action.restart&&!answer.action.reset)delete answer.action.playing;
  const current=rev===revision;
+ if(current&&stand.prepare)answer.action=stand.prepare(q,s.p,answer.action);
  const info=current?apply(answer.action):'';
  const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
  const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';

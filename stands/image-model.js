@@ -80,7 +80,7 @@ export function vision(p,use=p.glasses){
  const required=p.defect-p.accommodation;
  const match=p.near+required/(1+gap*required);
  const blur=p.pupil/2*Math.abs(1-retina/focus); // radius on retina, mm
- return {gap,retina,lens,atEye,focus,delta,match,blur,sharp:Math.abs(delta)<.035,
+ return {gap,retina,lens,atEye,focus,delta,match,blur,sharp:Math.abs(delta)<.0005,
    angularBlur:blur/(1000*retina),scale:1/(1-gap*incoming)}
 }
 export function calculate(p){
