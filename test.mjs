@@ -203,3 +203,17 @@ test('Вектор принимает только допустимые пара
  assert.deepEqual(parseAction(agents.get('pendulum'),{fall:{height:20},trace:true}),{});
  assert.deepEqual(fall.local('Включи воздух, но только объясни',fall.create()).action,{})
 });
+
+test('Порядок касания берётся из модели после команды, в полёте и после финиша',()=>{
+ const s=fall.create(),wrong='Переключил на вакуум. При равной высоте оба шара упадут одновременно.';
+ step(s,.52);
+ const action={fall:{down:3,world:'mars',height:12}};
+ fall.apply(s,action);
+ const answer=()=>fall.answer(wrong,s,'Измени скорость вниз',action);
+ assert.doesNotMatch(answer(),/одновременно/);
+ assert.match(answer(),/Б коснётся земли первым/);
+ step(s,10);assert.match(answer(),/Б коснулся земли первым/);
+ fall.apply(s,{fall:{down:0}});assert.match(answer(),/оба шара коснутся земли одновременно/i);
+ assert.match(answer(),/Прогноз нового запуска/);
+ assert.equal(fall.answer('Показываю график.',s,'Покажи график',{}),'Показываю график.')
+});

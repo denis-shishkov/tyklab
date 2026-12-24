@@ -1,6 +1,6 @@
 import {fmt,explanationOnly} from '../assistant.js';
 import {worlds} from '../physics.js';
-import {adjust,launch,step,defaults,coefficients,prediction,ranges,validateFall,drag} from './fall-model.js';
+import {adjust,launch,step,defaults,coefficients,prediction,remaining,ranges,validateFall,drag} from './fall-model.js';
 import {drawFall,fallGraph} from './fall-view.js';
 
 const fields={height:['Высота','м'],vx:['Б • Вперёд','м/с'],down:['Б • Вниз','м/с'],massA:['А • Масса','кг'],massB:['Б • Масса','кг']};
@@ -10,6 +10,32 @@ function verdict([a,b]){
 }
 function times(t){
  return names.map((name,i)=>name+' · '+fmt(t[i],3)+' с').join('    ');
+}
+// Resolve timing claims on the client after applying the command. During a
+// network round trip one ball may already have hit the ground.
+export function checkFallAnswer(text,s,question,action){
+ const statements=text.split(/(?<=[.!?…])\s+/u);
+ const timing=/(одновременн|синхронно|в одно (?:и то же )?время|раньше|позже|первым|быстрее (?:упад|косн)|(?:время|времена).{0,30}(?:совпад|одинаков|равн)|(?:упад|косн|падени).{0,35}\d[.,]?\d*\s*(?:с|секунд)(?![а-я/]))/iu;
+ const asks=/кто (?:из них )?(?:упад[её]т |приземлится |косн[её]тся земли )?(?:перв|раньше)|когда (?:упад|приземл)|время падения|за сколько|сколько времени|кто побед/iu.test(question);
+ const conditional=/если бы|представь|гипотетич|что (?:будет|было бы),? если/i.test(question);
+ if(!action.fall&&conditional)return text;
+ if(!asks&&!timing.test(text))return text;
+ const landed=s.finished&&!s.pending;
+ const t=s.pending?prediction(s.p):s.balls.map((b,i)=>b.landed??s.t+remaining(b,s.p,i));
+ const outcome=verdict(t),same=outcome==='Одновременно';
+ const decision=same?'Оба шара '+(landed?'коснулись':'коснутся')+' земли одновременно.':
+  'Шар '+outcome[0]+(landed?' коснулся':' коснётся')+' земли первым.';
+ let reason='';
+ if(!s.changed||s.pending){
+  if(!s.p.air||s.p.massA===s.p.massB){
+   reason=s.p.down>0?' У Б уже на старте есть скорость вниз, а А начинает падать из покоя.':' По вертикали шары движутся одинаково. Бросок вперёд меняет только дальность.';
+  }else{
+   reason=' При одинаковой скорости сопротивление сильнее замедляет более лёгкий шар.'+(s.p.down?' У Б есть и начальная скорость вниз.':'');
+  }
+ }else reason=' Условия менялись в полёте. Здесь учтён уже пройденный путь каждого шара.';
+ const label=landed?'Измерение':s.pending?'Прогноз нового запуска':'Прогноз при текущих условиях';
+ const lead=statements.filter(sentence=>!timing.test(sentence)).join(' ');
+ return [lead,label+' · '+times(t)+'\n'+decision+reason].filter(Boolean).join('\n\n');
 }
 function formulas(s){
  const p=s.p,H=p.height,T=prediction(p),g=worlds[p.world][1];
@@ -75,7 +101,7 @@ export const fall={
  tagline:'Свободное падение и горизонтальный бросок',tags:'механика скорость воздух масса ускорение гравитация траектория два шара планета земля луна',
  prompt:'Спроси про падение…',hello:'Оранжевый шар А отпустим, голубой Б бросим вперёд. Как думаешь, какой коснётся земли раньше? Сделай прогноз или сразу нажми пуск.',
  quick:[['Запусти в замедлении','Включи воздух','Перенеси на Луну','Покажи формулы'],['Почему так?','Покажи график','Сравни массы','Запусти заново']],
- label:'Высота над землёй, м',extra:['trace','spline','След'],local,
+ answer:checkFallAnswer,label:'Высота над землёй, м',extra:['trace','spline','След'],local,
  create(){return {...launch(),playing:false,rate:.5,graph:false,force:false,trace:true}},
  tick:step,
  restart(s){Object.assign(s,launch(s.p),{guess:null,last:null})},

@@ -154,8 +154,10 @@ async function ask(q){
  answer??=stand.local(q,s);
  // A response can arrive after impact. Never launch another trial by accident.
  if(!wasFinished&&s.finished&&answer.action?.playing&&!answer.action.restart&&!answer.action.reset)delete answer.action.playing;
- let info=rev===revision?apply(answer.action):'\n\nНастройки уже изменились. Оставил их как есть.';
- const text=answer.text+info;
+ const current=rev===revision;
+ const info=current?apply(answer.action):'';
+ const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
+ const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';
  thinking.textContent=warning+text;log.push({role:'user',content:q},{role:'assistant',content:text});
  submit.disabled=false;quick(true);$('messages').scrollTop=$('messages').scrollHeight;
  if(innerWidth<=880&&Object.keys(answer.action||{}).length&&rev===revision-1){
