@@ -217,3 +217,74 @@ test('Порядок касания берётся из модели после 
  assert.match(answer(),/Прогноз нового запуска/);
  assert.equal(fall.answer('Показываю график.',s,'Покажи график',{}),'Показываю график.')
 });
+
+import {preset,trace,editScene,validateOptics,rad as opticalRad,refract,dir} from './stands/optics-model.js';
+import {optics} from './stands/optics.js';
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-7,actual+' vs '+expected);
+
+test('Два отражения и замкнутый оптический путь',()=>{
+ const path=trace(preset('mirrors'))[0].legs;
+ assert.equal(path.length,3);near(path[2].end.y,16);near(path[2].end.x,100);
+ for(const l of path.slice(0,2)){near(l.event.incidence,45);near(l.event.exit,45)}
+ const scene=editScene(preset('empty'),{edits:[{id:0,x:45},{add:'mirror',x:25,y:32,angle:0},{add:'mirror',x:70,y:32,angle:0}]});
+ assert.equal(trace(scene)[0].legs.length,36)
+});
+test('Белый свет распадается на спектр. На каждой грани выполняется закон Снеллиуса',()=>{
+ const paths=trace(preset('spectrum'));assert.equal(paths.length,7);
+ for(const [i,p] of paths.entries()){
+  assert.equal(p.legs.length,3);
+  for(const {event:e} of p.legs.slice(0,2)){
+   assert.equal(e.kind,'prism');
+   near(e.n1*Math.sin(e.incidence*opticalRad),e.n2*Math.sin(e.exit*opticalRad))
+  }
+  if(i)assert.ok(p.legs[2].end.y>paths[i-1].legs[2].end.y);
+ }
+ assert.equal(trace(editScene(preset('spectrum'),{color:'red'})).length,1);
+ assert.equal(refract(dir(50),{x:-1,y:0},1.6,1),null)
+});
+test('Тонкая линза фокусирует параллельный пучок с обеих сторон. Рассеяние даёт мнимый фокус',()=>{
+ for(const f of [-40,-18,8,24,60])for(const reverse of [false,true]){
+  const scene=editScene(preset('focus'),{edits:[{id:1,f},{id:0,x:reverse?90:10,angle:reverse?180:0}]});
+  for(const p of trace(scene)){
+   const {start:a,end:b}=p.legs[1];
+   near(a.y+(b.y-a.y)/(b.x-a.x)*f*(reverse?-1:1),32)
+  }
+ }
+});
+test('Настройки Вектора применяются вместе, отменяются вместе, не затирают ошибкой схему',()=>{
+ const s=optics.create();s.scene=preset('spectrum');
+ const orig=structuredClone(s.scene);
+ const op={preset:'focus',color:'green',count:5,edits:[{id:1,f:18},{add:'mirror',x:75,y:32,angle:25}]};
+ const action=parseAction(agents.get('optics'),{optics:op,force:true,playing:true,theory:true});
+ assert.deepEqual(action,{optics:op,theory:true});optics.apply(s,action);
+ assert.equal(s.scene.items[1].angle,25);
+ const before=structuredClone(s.scene);
+ optics.apply(s,{optics:{color:'red',edits:[{id:2,x:43}]}});
+ assert.deepEqual(s.scene,before);assert.ok(s.warning);
+ optics.apply(s,{optics:{undo:true}});assert.deepEqual(s.scene,orig);
+ for(const invalid of [{color:'constructor'},{edits:[{id:0,remove:true}]},{edits:[{add:'lens',f:0}]},{edits:[{id:1,x:NaN}]},{edits:[{id:1,code:'html'}]},{count:900}])assert.throws(()=>validateOptics(invalid))
+});
+test('Без модели можно поставить, повернуть, удалить прибор и выбрать готовую сцену',()=>{
+ const s=optics.create();
+ const ask=q=>optics.apply(s,optics.local(q,s).action);
+ ask('Очисти стол');ask('Добавь зеркало');ask('Поверни на 10°');
+ assert.equal(s.scene.items[0].angle,40);
+ ask('Удали зеркало');assert.equal(s.scene.items.length,0);
+ ask('Покажи фокус');assert.equal(s.scene.items[0].f,24);
+ ask('Включи нормали');assert.equal(s.scene.normals,true)
+});
+test('Установочное описание и значки загружаются, обработчик автономного режима версионирован',async()=>{
+ const app=server({enabled:false}),origin=await listen(app);
+ try{
+  const manifest=await(await fetch(origin+'/manifest.webmanifest')).json();
+  assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/');
+  for(const {src,sizes} of manifest.icons){
+   const icon=Buffer.from(await(await fetch(origin+src)).arrayBuffer());
+   assert.equal(icon.readUInt32BE(16),parseInt(sizes));
+  }
+  const sw=await fetch(origin+'/sw.js');
+  assert.match(sw.headers.get('content-type'),/javascript/);
+  assert.match(await sw.text(),/tyklab-[a-f0-9]{20}/);
+  assert.equal((await fetch(origin+'/pwa/sw.js')).status,404)
+ }finally{app.close()}
+});

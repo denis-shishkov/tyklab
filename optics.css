@@ -1,0 +1,134 @@
+.hero h1{font-size:clamp(44px,5.1vw,69px)}
+.hero .land{opacity:.42;filter:hue-rotate(10deg)}
+.hero .swing{left:42%}
+.hero .shade{background:linear-gradient(90deg,#060d20d9,transparent),linear-gradient(0deg,#10183566,transparent)}
+.standList{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.entry{padding-right:12px}
+.entry a{padding-left:14px;gap:12px}
+.entry strong{font-size:clamp(16px,1.3vw,19px)}
+.entry a div span{font-size:12px;line-height:1.4}
+.entry .badge{width:46px}
+.entry .badge svg{width:26px;height:26px}
+.entry:first-child .badge{background:linear-gradient(140deg,#335998,#362870);color:#bfecff}
+.entry:nth-child(3) .badge{background:linear-gradient(140deg,#37476b,#16395d)}
+.entry .save{width:36px;height:40px}
+#optReadout,#editorDock,#editorHead{display:none}
+#lab[data-stand=optics] :is(.player,.planets,.hud>div,.land,.veil,#hint){display:none}
+#lab[data-stand=optics] .view{height:auto;aspect-ratio:100/64;background:#070e1c;min-height:0}
+#lab[data-stand=optics] .instrument:is(:fullscreen,.full) .view{flex:1;aspect-ratio:auto}
+#lab[data-stand=optics] .instrument{background:#101a2d}
+#lab[data-stand=optics] .hud{inset:10px 12px auto;align-items:center}
+#lab[data-stand=optics] #optReadout{display:block;color:#d4edff;font-size:12px;font-weight:650;background:#071328a8;border:1px solid #a7deff27;padding:5px 10px;border-radius:10px}
+#lab[data-stand=optics] #editorHead{display:flex;padding:10px;gap:5px;flex:none;border-bottom:1px solid #33425d}
+#editorHead button,.optTools button,.optRotate button,#editorDock select,#count{border-radius:11px;min-height:41px;padding:0 12px;font-size:14px;font-weight:650;gap:8px;color:#cfddf5}
+#editorHead button{flex:1}
+#lab[data-stand=optics] #editorDock{display:block;position:relative;padding:13px 15px 15px;flex:none;border-top:1px solid #32425e;background:#121d31}
+#labStage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.optTools,.optRotate,.optProps,.optLine,#swatches{display:flex;align-items:center;gap:9px}
+.optTools button,.optRotate button,#editorDock select,#count{background:#1b2b47;border:1px solid #31425e}
+#editorHead button:hover,.optTools button:hover,.optRotate button:hover{background:#273c5c}
+.optTools button:disabled{opacity:.42;cursor:default}
+.optTools button[data-add]{flex:1}
+.optTools button[data-add]:after{content:'+';color:#b4c6de;font-size:18px;font-weight:500}
+.opticSymbol{width:17px;height:19px;display:inline-block;flex:none}
+.opticSymbol.mirror{width:6px;border-radius:2px;background:linear-gradient(90deg,#bcf8ff 48%,#678fbc 50%);transform:rotate(32deg);margin:0 5px}
+.opticSymbol.lens{width:12px;border-radius:50%;background:linear-gradient(90deg,#6bd6ff,#236f94,#97ffff);border:1px solid #bcf6ff}
+.opticSymbol.prism{clip-path:polygon(50% 2%,100% 90%,0 90%);background:linear-gradient(135deg,#dff9ff 28%,#62dbfd 51%,#8585ff 54%,#e0c3ff);width:20px}
+#deleteOpt{color:#ffafa2}
+.optRotate{margin-top:11px}
+.optRotate button{font-size:20px;width:42px}
+#editorDock select,#count{font:650 14px Manrope,sans-serif;color:white;max-width:145px}
+.optRotate input{flex:1;min-width:30px;width:70px;margin:0;height:32px;accent-color:var(--hot);cursor:pointer}
+#outAngle{width:54px;text-align:right;font-size:15px}
+.optProps{gap:20px}.optProps label{flex:1;font-size:14px;color:#deebff;margin:12px 0}
+.optProps input{display:block;width:100%;margin:5px 0 0;height:28px;accent-color:var(--ice)}
+.optProps output{color:var(--ice)}
+.optLine{border-top:1px solid #283650;padding:12px 0;justify-content:space-between;flex-wrap:wrap}
+.optLine .world,.optProps button{height:42px}
+#swatches{gap:2px}
+#swatches button{width:34px;height:40px;border-radius:12px}
+#swatches button:before{content:'';height:19px;width:19px;border-radius:50%;box-shadow:0 0 11px color-mix(in srgb,var(--swatch) 40%,transparent);background:var(--swatch)}
+#swatches button[aria-pressed=true]{background:none;box-shadow:none}
+#swatches button[aria-pressed=true]:before{outline:2px solid var(--swatch);outline-offset:3px}
+#swatches button:first-child:before{background:linear-gradient(135deg,#ecfaff 40%,#87cbff 60%,#ffb4e8 80%,#ffc46a)}
+.optHint{font-size:13px;color:#a8bbd6}
+#optNotice{position:absolute;bottom:calc(100% + 6px);left:6%;right:6%;font-size:13px;padding:10px 14px;border:1px solid #9a7954;background:#342b25f7;border-radius:12px;pointer-events:none}
+#lab[data-stand=optics] .instrument:is(.full,:fullscreen){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body:has(.instrument.full){overflow:hidden}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding-top:env(safe-area-inset-top)}
+@media(max-width:1180px){
+ .entry .badge{display:none}
+ .optTools button{gap:6px;padding:0 9px}
+}
+@media(max-width:980px){
+ .standList{grid-template-columns:1fr}
+ .entry .badge{display:grid}.entry a{padding-block:12px}
+ .optTools button[data-add]:after{display:none}
+}
+@media(max-width:880px){
+ .hero h1{font-size:clamp(38px,5.7vw,50px)}
+ .optLine .world,#editorDock button,#editorHead button,#count{min-height:44px}
+ #editorDock select,#count{font-size:16px}
+ .optProps{gap:12px}
+ .optRotate input,.optProps input{height:38px}
+ .optRotate input::-webkit-slider-thumb,.optProps input::-webkit-slider-thumb{transform:scale(1.3)}
+ #ask button,#quick button{min-height:42px}
+}
+@media(max-width:710px){
+ .hero h1{font-size:clamp(35px,10.6vw,51px)}.hero .swing{left:0;height:clamp(195px,59vw,278px)}
+ .hero .shade{background:linear-gradient(#060d20d9,transparent)}
+ #lab[data-stand=optics]{width:96%}
+ #lab[data-stand=optics] .crumbs{padding-inline:6px}
+ #lab[data-stand=optics] #editorHead{padding:4px;gap:1px}
+ #editorHead button{padding:0 4px;font-size:12px}
+ #lab[data-stand=optics] #editorDock{padding:7px}
+ #lab[data-stand=optics] .hud{inset:5px 6px auto;align-items:flex-start}
+ #lab[data-stand=optics] #optReadout{font-size:10px;padding:3px 6px}
+ .optTools,.optRotate{gap:4px}
+ .optTools button{padding:0 5px;font-size:12px;gap:5px}
+ .optTools button:not([data-add]){width:39px}
+ .optTools svg.lucide{width:17px}
+ .optRotate{margin-top:6px}
+ #editorDock select{padding:0 2px;max-width:115px;font-size:13px;min-height:44px}
+ .optRotate button{width:34px;padding:0}
+ #outAngle{font-size:13px;width:42px}
+ .optRotate input{margin-inline:4px}
+ #swatches{order:3;justify-content:space-between;width:100%}
+ #swatches button{height:44px;flex:1}
+ #lab[data-stand=optics] .settings{padding:13px}
+ .optLine{gap:5px;padding:8px 0}
+ .optLine .world{padding:0 9px;font-size:13px;flex:none}
+ .optLine .reset{padding-inline:5px}
+ .optProps label{font-size:13px}
+ #lab[data-stand=optics] .instrument{border-radius:16px}
+}
+@media(max-width:380px){
+ .opticSymbol{display:none}
+ .optTools button{padding:0 3px}
+ #editorHead button{font-size:11px;padding:0 2px}
+ .optLine .world{font-size:12px;padding:0 6px}
+ .optLine .world svg{display:none}
+ #labTitle{font-size:11px}
+ #editorDock select{max-width:94px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #lab[data-stand=optics] .instrument:is(.full,:fullscreen){display:grid;grid-template-columns:minmax(0,1fr) 190px}
+ #lab[data-stand=optics] .instrument:is(.full,:fullscreen) .view{height:100%;width:100%}
+ #lab[data-stand=optics] .instrument:is(.full,:fullscreen) #editorHead{display:none}
+ #lab[data-stand=optics] .instrument:is(.full,:fullscreen) #editorDock{overflow:auto}
+ .instrument:is(.full,:fullscreen) .optTools,.instrument:is(.full,:fullscreen) .optRotate{flex-wrap:wrap}
+ .instrument:is(.full,:fullscreen) .optTools button[data-add]{flex-basis:100%}
+ .instrument:is(.full,:fullscreen) #rotation{order:6;flex-basis:100%}
+}
+
+#install{margin-left:auto;color:var(--ice);font-weight:700;gap:6px;min-height:44px}
+#install svg.lucide{width:16px}
+footer.wrap{align-items:center;flex-wrap:wrap}
+@media(max-width:420px){
+ #editorDock select{appearance:none;min-width:0;padding:0 6px;font-size:12px;width:99px;background:#1e304e}
+ #editorDock select:focus{outline:2px solid var(--ice)}
+ #optReadout{pointer-events:none}
+ #swatches button{min-width:0}
+}
+@media(display-mode:standalone){#install{display:none}}

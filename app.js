@@ -1,11 +1,11 @@
-import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search} from 'lucide';
+import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download} from 'lucide';
 import {worlds} from './physics.js';
 import {stage} from './renderer.js';
 import {fmt} from './assistant.js';
 const $=id=>document.getElementById(id),all=sel=>document.querySelectorAll(sel);
-const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search}});
+const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download}});
 import {museum,stands} from './museum.js';
-import {hero as drawHero} from './stands/fall-view.js';
+import {drawSpectrum as drawHero} from './stands/optics-view.js';
 
 const catalog=museum($,icons),sessions=new Map();
 const hero=stage($('heroStage')),lab=stage($('labStage'));
@@ -14,6 +14,7 @@ let page='home',stand,s,revision=0;
 function refresh(manual=true){
  if(manual)revision++;
  const world=stand.sync(s,$);
+ if(stand.editor){paint();return}
  for(const name in worlds)$(name).setAttribute('aria-pressed',world===name);
  $('gravity').textContent=fmt(worlds[world][1])+' м/с²';
  $('play').innerHTML=s.playing?'<i data-lucide="pause"></i>':'<i data-lucide="play"></i>';
@@ -25,7 +26,7 @@ function refresh(manual=true){
 }
 function paint(){
  if(page!=='lab')return;
- stand.paint(s,lab,$);$('timer').textContent=fmt(s.t)+' с';
+ stand.paint(s,lab,$);if(!stand.editor)$('timer').textContent=fmt(s.t)+' с';
 }
 function mount(){
  s=sessions.get(stand.id)??stand.create(reduced);
@@ -38,13 +39,16 @@ function mount(){
  host.onpointerdown=host.onpointerup=host.onpointermove=host.onpointercancel=host.onlostpointercapture=null;
  host.style.cssText='';
  $('result').hidden=true;$('result').replaceChildren();$('theory').open=false;
- $('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
- $('extra').dataset.action=stand.extra[0];$('graphLabel').textContent=stand.label;
+ catalog.setHall(stand.halls[0]);
+ $('editorDock').replaceChildren();$('editorHead').replaceChildren();$('plot').hidden=true;
+ $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
+ if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
+ $('extra').dataset.action=stand.extra?.[0]||'';$('graphLabel').textContent=stand.label||'';
  stand.bind(s,{$,refresh});catalog.stars();resetChat();refresh()
 }
-$('play').onclick=()=>{if(s.finished)stand.restart(s);s.playing=!s.playing;refresh()};
+$('play').onclick=()=>{if(stand.editor)return;if(s.finished)stand.restart(s);s.playing=!s.playing;refresh()};
 $('restart').onclick=()=>{stand.restart(s);refresh()};
-$('reset').onclick=()=>{Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});refresh()};
+$('reset').onclick=()=>{if(stand.editor){stand.restart(s);refresh();return}Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});refresh()};
 $('rate').onclick=()=>{const rates=[1,.5,.25,2];s.rate=rates[(rates.indexOf(s.rate)+1)%4];refresh()};
 for(const key of ['force','graph'])$(key).onclick=()=>{s[key]=!s[key];refresh()};
 const inst=document.querySelector('.instrument');
@@ -60,7 +64,7 @@ $('expand').onclick=async()=>{
  full()
 };
 document.addEventListener('fullscreenchange',full);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){inst.classList.remove('full');full()}if(e.code==='Space'&&page==='lab'&&e.target===document.body&&!$('dialog').open){e.preventDefault();$('play').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){inst.classList.remove('full');full()}if(e.code==='Space'&&page==='lab'&&!stand.editor&&e.target===document.body&&!$('dialog').open){e.preventDefault();$('play').click()}});
 let last=0,start=0,lastHero=0;
 function frame(now){
  const dt=Math.max(0,(now-last)/1000);last=now;
@@ -76,6 +80,8 @@ new ResizeObserver(()=>lastHero=0).observe($('heroStage'));
 
 function route(){
  turn++;controller?.abort();
+ if(inst.classList.contains('full'))inst.classList.remove('full');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  stand=stands.find(d=>location.hash==='#'+d.id);
  page=stand?'lab':location.hash==='#saved'?'saved':'home';
  for(const id of ['lab','home','saved'])$(id).hidden=page!==id;
@@ -83,7 +89,7 @@ function route(){
  document.title=stand?stand.name+' · ТыкЛаб':'ТыкЛаб — музей физики';
  if($('dialog').open)$('dialog').close();
  if(stand)mount();
- window.scrollTo(0,0);lastHero=0;last=performance.now();paint()
+ full();window.scrollTo(0,0);lastHero=0;last=performance.now();paint()
 }
 addEventListener('hashchange',route);
 function guide(){
@@ -101,7 +107,15 @@ function status(){
  $('status').textContent=backend?'Модель настроена':'Помощник музея';
 }
 status();
-if(location.protocol.startsWith('http'))fetch('/api/status').then(r=>r.json()).then(b=>{if(b.enabled)backend=b;status()}).catch(()=>{});
+async function connect(){
+ if(!location.protocol.startsWith('http')||!navigator.onLine){backend=null;status();return}
+ try{
+  const result=await fetch('/api/status');
+  const conf=await result.json();backend=conf.enabled?conf:null;
+ }catch{backend=null}
+ status()
+}
+connect();addEventListener('online',connect);addEventListener('offline',connect);
 function bubble(text,me=false){
  const el=document.createElement('div');el.className='bubble'+(me?' me':'');el.textContent=text;$('messages').append(el);
  $('messages').scrollTop=$('messages').scrollHeight;return el
@@ -119,9 +133,9 @@ function resetChat(){
 $('clearChat').onclick=resetChat;
 $('theory').ontoggle=()=>{if($('theory').open)paint()};
 function apply(act={}){
- if(act.reset)Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});
+ if(act.reset&&!stand.editor)Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});
  const detail=stand.apply(s,act);
- if(act.restart||s.finished&&act.playing)stand.restart(s);
+ if(!stand.editor&&(act.restart||s.finished&&act.playing))stand.restart(s);
  if([.25,.5,1,2].includes(act.rate))s.rate=act.rate;
  for(const k of ['graph','force','playing'])if(typeof act[k]==='boolean')s[k]=act[k];
  if(typeof act.theory==='boolean')$('theory').open=act.theory;
@@ -166,3 +180,21 @@ async function ask(q){
 }
 $('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 route();requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
+
+let installPrompt;
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!installed&&location.protocol.startsWith('http')&&'serviceWorker' in navigator)$('install').hidden=false;
+addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();installPrompt=event;$('install').hidden=false
+});
+addEventListener('appinstalled',()=>{$('install').hidden=true});
+$('install').onclick=async()=>{
+ if(installPrompt){
+  const event=installPrompt;installPrompt=null;await event.prompt();return
+ }
+ $('content').innerHTML='<section><h2>ТыкЛаб на телефоне</h2><p><strong>iPhone и iPad</strong><br>Открой сайт в Safari. Нажми «Поделиться», затем «На экран Домой». Выбери «Открыть как веб-приложение», если есть такой пункт.</p><p><strong>Android</strong><br>В меню Chrome выбери установку приложения или добавление на главный экран.</p><p>После первого открытия и загрузки стендов можно проводить опыты без сети. Для разговора с моделью Вектору нужен интернет.</p></section>';
+ $('dialog').showModal()
+};

@@ -9,16 +9,16 @@
 <div class="swing" id="heroStage" aria-hidden="true"></div>
 <div class="heroText">
 <div class="kicker"><i data-lucide="sparkles"></i> Эксперимент дня</div>
-<h1>Кто упадёт<br>первым?</h1>
-<p>Один шар отпускаем, второй бросаем вперёд. Успеет ли первый коснуться земли раньше?</p>
-<div class="row"><a class="cta" href="#free-fall">Начать эксперимент <i data-lucide="arrow-right"></i></a><button data-save="free-fall" class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
+<h1>Лазерная<br>лаборатория</h1>
+<p>Направь луч в призму, собери радугу на столе и выясни, как линза меняет путь света.</p>
+<div class="row"><a class="cta" href="#optics">Начать эксперимент <i data-lucide="arrow-right"></i></a><button data-save="optics" class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 </div>
 </section>
 <div class="sectionHead" id="experiments"><h2>Открытые стенды</h2><span class="rule"></span><label class="find"><i data-lucide="search"></i><input id="search" type="search" placeholder="Найти опыт" aria-label="Найти опыт по теме или классу"></label></div>
 <div id="standList" class="standList"></div>
 <div class="sectionHead"><h2>Залы музея</h2><span class="rule"></span><span class="cap">01 — 08</span></div>
 <div id="halls"></div>
-<section class="intro"><div class="figure"></div><div><h2>Я Вектор, твой проводник</h2><p>Могу бросить шар на Луне, показать силы или сравнить два маятника. Выбери опыт и скажи, что хочешь проверить.</p></div><button id="introBtn" class="soft">Задать вопрос <i data-lucide="arrow-up-right"></i></button></section>
+<section class="intro"><div class="figure"></div><div><h2>Я Вектор, твой проводник</h2><p>Могу настроить лазер, бросить шар на Луне или сравнить два маятника. Выбери опыт и скажи, что хочешь проверить.</p></div><button id="introBtn" class="soft">Задать вопрос <i data-lucide="arrow-up-right"></i></button></section>
 </main>
 <main class="wrap" id="saved" hidden><h1>Избранное</h1><div id="savedBody"></div></main>
 <main class="wrap" id="lab" hidden>
@@ -26,10 +26,12 @@
 <div class="workspace">
 <div class="left">
 <section class="instrument">
-<div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img" role="img"></div>
-<div class="hud"><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
+<div id="editorHead"></div>
+<div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img"></div>
+<div class="hud"><span id="optReadout"></span><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
 <div class="hint" id="hint"></div>
 </div>
+<div id="editorDock"></div>
 <div class="player">
 <button class="round" id="play" aria-label="Пауза"></button><button class="clear" id="restart" title="С начала" aria-label="С начала"><i data-lucide="rotate-ccw"></i></button>
 <button id="rate" title="Скорость времени">1×</button><span class="grow"></span>
@@ -39,7 +41,7 @@
 </section>
 <div id="result" hidden></div>
 <section class="settings">
-<div class="row"><h3>Условия опыта</h3><div id="choose"></div><button id="reset" class="reset">Сбросить</button></div>
+<div class="row"><h3 id="settingsTitle">Условия опыта</h3><div id="choose"></div><button id="reset" class="reset">Сбросить</button></div>
 <div id="controls"></div>
 <div class="planets"><span>Гравитация</span><button id="earth" class="world"><i data-lucide="earth"></i> Земля</button><button id="moon" class="world"><i data-lucide="moon"></i> Луна</button><button id="mars" class="world"><i data-lucide="orbit"></i> Марс</button><span id="gravity"></span></div>
 </section>
@@ -52,6 +54,6 @@
 <form id="ask"><input id="question" autocomplete="off" placeholder="Спроси про маятник…" maxlength="650" aria-label="Вопрос Вектору"><button aria-label="Отправить" type="submit"><i data-lucide="arrow-up"></i></button></form>
 <div id="mode"></div></div></aside>
 </div></main>
-<footer class="wrap"><span>ТыкЛаб</span> Наука методом тыка</footer>
+<footer class="wrap"><span>ТыкЛаб</span> Наука методом тыка<button id="install" hidden><i data-lucide="download"></i> Установить</button></footer>
 <dialog id="dialog"><button class="square" id="close" aria-label="Закрыть"><i data-lucide="x"></i></button><div id="content"></div></dialog>
 <div id="notice" role="status" hidden></div>

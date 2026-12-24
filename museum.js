@@ -1,7 +1,8 @@
+import {optics} from './stands/optics.js';
 import {fall} from './stands/fall.js';
 import {pendulum} from './stands/pendulum.js';
 
-export const stands=[fall,pendulum];
+export const stands=[optics,fall,pendulum];
 const halls=[
  ['Механика','Движение и силы','Как падают тела и почему раскачивается маятник? Выбери опыт и попробуй изменить одно условие.',''],
  ['Электричество','Куда девается ток?','Если поставить в цепь две лампочки последовательно, получит ли вторая меньше тока?','В установившемся режиме сила тока одинакова во всей последовательной цепи. В лампочках электрическая энергия переходит в свет и тепло. Сами заряды продолжают движение.'],
@@ -38,7 +39,7 @@ export function museum($,icons){
   modal(illustration(i)+`<section><div class="kicker">${name}</div><h2>${title}</h2><p>${descr}</p>${explain?`<details><summary>Узнать ответ <i data-lucide="chevron-down"></i></summary><div class="explain">${explain}</div></details>`:''}${inHall(i).map(s=>`<a href="#${s.id}" class="cta">${s.name} <i data-lucide="arrow-right"></i></a>`).join('')}</section>`)
  }
  $('halls').querySelectorAll('button').forEach((el,i)=>el.onclick=()=>hall(i));
- $('mechanics').onclick=()=>hall(0);
+
  $('close').onclick=()=>$('dialog').close();
  $('dialog').onclick=e=>{if(e.target===$('dialog'))$('dialog').close()};
  $('about').onclick=()=>modal('<div class="figure"></div><section><div class="kicker">Интерактивный музей физики</div><h2>ТыкЛаб</h2><p>Здесь можно трогать всё. Сделай прогноз, измени одно условие и проверь, что получилось. Вектор умеет управлять стендами и объяснять наблюдения.</p><p>В залах с пометкой «Вопрос зала» пока доступны короткие опыты для размышления.</p></section>');
@@ -62,7 +63,7 @@ export function museum($,icons){
   $('standList').innerHTML=cards(matches)||'<p>Такого опыта пока нет. Попробуй «падение» или «маятник».</p>';stars()
  }
  $('search').oninput=search;search();
- return {stars,guide(){
+ return {stars,setHall(i){$('mechanics').textContent=halls[i][0];$('mechanics').onclick=()=>hall(i)},guide(){
   modal('<section><div class="kicker">Вектор</div><h2>Какой опыт обсудим?</h2>'+stands.map(d=>`<a class="cta" href="#${d.id}">${d.name}</a>`).join('')+'</section>')
  }}
 }

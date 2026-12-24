@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -7,17 +8,29 @@ import {isIP} from 'node:net';
 import {quota} from './quota.mjs';
 export function server(conf,options={}){
  const html=readFileSync(new URL('./index.html',import.meta.url));
+ const assets=new Map();
+ const fingerprint=createHash('sha256').update(html);
+ for(const [name,type] of Object.entries({'manifest.webmanifest':'application/manifest+json','icon-192.png':'image/png','icon-180.png':'image/png','icon-512.png':'image/png','sw.js':'text/javascript'})){
+  let data=readFileSync(new URL('./pwa/'+name,import.meta.url));
+  fingerprint.update(data);
+  if(name==='sw.js')data=Buffer.from(data.toString().replace('__BUILD__',fingerprint.digest('hex').slice(0,20)));
+  assets.set('/'+name,{data,type})
+ }
  const prod=options.public===true;
  const budget=quota(options.file,options.minute,options.day);
  let active=0;
  const app=createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','DENY');
-  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   function end(status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))}
   const host=req.headers.host;
   if(req.url==='/healthz'&&req.method==='GET')return end(200,{ok:true});
   if(prod?host!=='tyklab.ru':!['127.0.0.1:','localhost:'].some(h=>host===h+req.socket.localPort))return end(403,{});
   if(['HEAD','GET'].includes(req.method)&&['/','/index.html'].includes(req.url)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':html.length});return res.end(html)}
+  if(['HEAD','GET'].includes(req.method)&&assets.has(req.url)){
+   const {data,type}=assets.get(req.url);
+   res.writeHead(200,{'Content-Type':type,'Content-Length':data.length});return res.end(data)
+  }
   const current=typeof conf==='function'?conf():conf;
   if(req.method==='GET'&&req.url==='/api/status')return end(200,{enabled:current.enabled,provider:current.provider});
   if(req.method!=='POST'||req.url!=='/api/ask')return end(404,{});
