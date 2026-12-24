@@ -81,7 +81,7 @@ function controls(){
  <div id="swatches">${Object.entries(colors).map(([k,v])=>`<button title="${v}" aria-label="${v}" data-color="${k}" style="--swatch:${palette[k]}"></button>`).join('')}</div>
  <select id="count" aria-label="Число лучей"><option value="1">1 луч</option><option value="3">3 луча</option><option value="5">5 лучей</option><option value="7">7 лучей</option></select></div>
  <div class="optLine"><button id="normals" class="world">${icon('ruler')} Нормали</button><button id="grid" class="world">${icon('grid-2x2')} Сетка</button><button id="clearBench" class="reset">Очистить стол</button></div>
- <p class="optHint">Добавь прибор и перетащи его на луч. Потяни оранжевую ручку для поворота или задай угол ползунком. Нажатие на свободное место перемещает выбранный прибор.</p>`
+ <p class="optHint">Добавь прибор и перетащи его на луч. Потяни оранжевую ручку для поворота или задай угол ползунком. Нажатие на свободное место перемещает выбранный прибор.</p><a class="imLink" href="#imaging">Собрать проектор, бинокль или очки ↗</a>`
 }
 function bind(s,{$,refresh}){
  const host=$('labStage');

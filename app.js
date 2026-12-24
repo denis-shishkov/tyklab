@@ -1,9 +1,9 @@
-import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download} from 'lucide';
+import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
 import {worlds} from './physics.js';
 import {stage} from './renderer.js';
 import {fmt} from './assistant.js';
 const $=id=>document.getElementById(id),all=sel=>document.querySelectorAll(sel);
-const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download}});
+const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye}});
 import {museum,stands} from './museum.js';
 import {drawSpectrum as drawHero} from './stands/optics-view.js';
 
@@ -40,6 +40,7 @@ function mount(){
  host.style.cssText='';
  $('result').hidden=true;$('result').replaceChildren();$('theory').open=false;
  catalog.setHall(stand.halls[0]);
+ for(const id of ['editorHead','editorDock','controls'])$(id).onclick=null;
  $('editorDock').replaceChildren();$('editorHead').replaceChildren();$('plot').hidden=true;
  $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
  if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
@@ -76,13 +77,18 @@ function frame(now){
 }
 document.addEventListener('visibilitychange',()=>last=performance.now());
 new ResizeObserver(()=>{lastHero=0;paint()}).observe($('view'));
+new ResizeObserver(()=>{if(stand?.editor&&page==='lab')paint()}).observe($('editorHead'));
 new ResizeObserver(()=>lastHero=0).observe($('heroStage'));
 
 function route(){
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
- stand=stands.find(d=>location.hash==='#'+d.id);
+ const [path,params]=location.hash.split('?');
+ stand=stands.find(d=>path==='#'+d.id);
+ if(params&&stand?.fromLink){
+  try{sessions.set(stand.id,stand.fromLink(params))}catch{ /* Ignore unknown or out-of-range settings. */ }
+ }
  page=stand?'lab':location.hash==='#saved'?'saved':'home';
  for(const id of ['lab','home','saved'])$(id).hidden=page!==id;
  for(const id of ['home','saved'])$(id+'Tab').classList.toggle('active',page===id);

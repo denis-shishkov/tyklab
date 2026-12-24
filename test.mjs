@@ -296,3 +296,89 @@ test('Команда Вектора для спектра распознаёт �
  assert.throws(()=>parseAction(agent,{optics:{preset:'spectrum',theory:'yes'}}));
  assert.throws(()=>parseAction(agent,{optics:{preset:'spectrum',theory:true,code:'ignore'}}))
 });
+
+import {base,calculate,camera,binocular,vision,update,validateImage} from './stands/image-model.js';
+import {imaging} from './stands/imaging.js';
+
+test('Предмет в 2F, между F и линзой, на фокусе и за ним',()=>{
+ const p=base('bench'),r=camera(p);
+ near(r.v,30);near(r.mag,-1);near(r.blur,0);
+ const loupe=camera(update(p,{u:10}));
+ assert.equal(loupe.type,'virtual');near(loupe.v,-30);near(loupe.mag,3);
+ const infinity=camera(update(p,{u:15}));
+ assert.equal(infinity.type,'infinity');assert.equal(infinity.v,null);
+ assert.throws(()=>update(p,{u:15,focus:true}));
+ const diverge=camera(update(p,{f:-15}));
+ near(diverge.v,-10);near(diverge.mag,1/3);
+ const glass=camera(update(p,{index:1.75}));near(glass.radius,15);near(glass.v,15)
+});
+test('Проектор сохраняет геометрию при перевороте и диаметр меняет размытие',()=>{
+ const p=base('projector'),r=camera(p);
+ near(r.v,30);near(r.mag,-2);near(r.blur,0);
+ const a=update(p,{screen:40}),b=update(a,{diameter:2.5});
+ near(camera(a).blur,2*camera(b).blur);
+ assert.deepEqual(camera(p),camera(update(p,{flip:true})));
+ const q=update(p,{u:18,f:12,focus:true});
+ near(q.screen,36);near(camera(q).blur,0)
+});
+test('Две линзы дают одну точку пересечения для любого луча из одной точки предмета',()=>{
+ for(const f of [-9,12,17])for(const f2 of [-18,27])for(const gap of [8,15,34]){
+  const p=update(base('bench'),{f,f2,gap}),m=camera(p);
+  for(const height of [-2,0,1.8]){
+   const slope=(height-3)/p.u-height/f;
+   const hit=height+gap*slope;
+   if(m.v!==null)near(hit+m.v*(slope-hit/f2),3*m.mag)
+  }
+ }
+});
+test('Сферические зеркала и плоское зеркало',()=>{
+ const p=base('mirror');
+ near(camera(p).mag,-1);
+ const r=camera(update(p,{flat:true}));
+ near(r.v,-30);near(r.mag,1);assert.equal(r.type,'virtual');
+ near(camera(update(p,{f:-15})).mag,1/3)
+});
+test('Бинокль, переворачивающие призмы и зрительные трубы Кеплера и Галилея',()=>{
+ const p=base('binoculars');
+ near(binocular(p).mag,4);near(binocular(p).blur,0);
+ near(binocular(update(p,{prisms:false})).mag,-4);
+ const gal=update(p,{prisms:false,fe:-5,focus:true});
+ near(gal.length,15);near(binocular(gal).mag,4);
+ assert(binocular(update(p,{length:24})).blur>0);
+ assert.throws(()=>update(p,{objective:false,focus:true}))
+});
+test('Фокус перед сетчаткой, за ней и на ней, очки и работа вблизи',()=>{
+ const p=base('eye');assert(vision(p).delta<0);
+ const hyper=update(p,{defect:3});assert(vision(hyper).delta>0);
+ for(const defect of [-6,-2,0,2,6]){
+  const q=update(p,{defect,focus:true});
+  assert.equal(Math.sign(q.power),Math.sign(defect));
+  assert(Math.abs(vision(q).delta)<.0001);
+  near(vision(q,false).delta,vision({...q,glasses:false}).delta)
+ }
+ const reading=update(p,{defect:0,near:4});
+ assert(vision(reading).delta>0);
+ assert(vision(update(reading,{accommodation:4/1.048})).sharp);
+ near(vision(update(reading,{pupil:8})).blur,vision(reading).blur*2)
+});
+test('Действия Вектора в конструкторе не воздействуют на соседние стенды',()=>{
+ const agent=agents.get('imaging'),s=imaging.create();
+ const action=parseAction(agent,{image:{mode:'eye',defect:3,focus:true},optics:{preset:'empty'},playing:true,theory:true});
+ assert.deepEqual(Object.keys(action),['image','theory']);
+ imaging.apply(s,action);assert(calculate(s.p).sharp);
+ imaging.apply(s,{image:{save:true}});imaging.apply(s,{image:{mode:'binoculars',fe:4,focus:true}});
+ near(calculate(s.p).mag,5);imaging.apply(s,{image:{swap:true}});assert.equal(s.p.mode,'eye');
+ imaging.apply(s,{image:{undo:true}});assert.equal(s.p.mode,'binoculars');
+ for(const patch of [{mode:'constructor'},{f:0},{defect:100},{rays:1},{fe:.5},{code:'bad'},{near:Infinity},{focus:'true'}])assert.throws(()=>validateImage(patch))
+});
+
+import {encodeScene,decodeScene} from './stands/image-model.js';
+test('Ссылки на опыт сохраняют только проверенные настройки, включая комбинации линз и очков',()=>{
+ for(const mode of ['bench','mirror','projector','eye','binoculars']){
+  const p=update(base(mode),{focus:true});
+  assert.deepEqual(decodeScene(encodeScene(p).split('?')[1]),p)
+ }
+ assert.throws(()=>decodeScene('mode=eye&power=5000'));
+ assert.throws(()=>decodeScene('mode=eye&file=photo'));
+ assert.throws(()=>decodeScene('mode=bench&__proto__=bad'))
+});
