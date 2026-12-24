@@ -6,3 +6,5 @@
 !layout.html
 !atlas.png
 !vector.png
+!stands/
+!stands/*.js

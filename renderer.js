@@ -55,14 +55,14 @@ function circle(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,TAU);g.
 function text(g,s,x,y,color='#e8f1ff',size=12,align='center'){
  g.fillStyle=color;g.textAlign=align;g.font='700 '+size+'px Manrope,sans-serif';g.fillText(s,x,y)
 }
-function ball(g,x,y,r,theta,b,hero){
+function ball(g,x,y,r,theta,b,bare=false){
  spheres??=globes();
  g.save();g.translate(x,y);
  const col=b?sky:brass;
  g.rotate(-theta);
  const band=g.createLinearGradient(-r*.16,0,r*.16,0);
  ['#41250c',col,'#fffce7',col,'#6b4c37','#221711',col].forEach((v,i)=>band.addColorStop(i/6,v));
- for(const [w,h,l] of [[.13,.14,1.32],[.21,.2,1.22],[.34,.08,1.10],[.46,.08,1.03]]){g.fillStyle=band;g.fillRect(-w*r/2,-l*r,w*r,h*r)}
+ if(!bare)for(const [w,h,l] of [[.13,.14,1.32],[.21,.2,1.22],[.34,.08,1.10],[.46,.08,1.03]]){g.fillStyle=band;g.fillRect(-w*r/2,-l*r,w*r,h*r)}
  g.rotate(theta);g.shadowColor=b?'#51bcff85':'#ff92266b';g.shadowBlur=r*.55;
  if(spheres[b])g.drawImage(spheres[b],-r,-r,r*2,r*2);
  else{
@@ -80,27 +80,6 @@ function wire(g,x,y,X,Y,r){
 }
 function arc(g,x,y,R,a,b,col,l,dash=[]){
  g.beginPath();g.arc(x,y,R,Math.PI/2-b,Math.PI/2-a);g.strokeStyle=col;g.lineWidth=l;g.setLineDash(dash);g.stroke();g.setLineDash([]);
-}
-export function drawHero(c,t){
- let [g,w,h]=fit(c);if(!w)return;
- const x=w*.477,y=-h*.07,R=Math.min(h*.83,w*.67),theta=.53*Math.cos(t*.53),r=R*.168;
- const X=x+R*Math.sin(theta),Y=y+R*Math.cos(theta);
- g.save();g.translate(0,Math.max(0,(h*.83-R)*.48));
- arc(g,x,y,R,-.70,.70,'#ffe9bdac',1.45,[4,6]);
- for(let j=-12;j<=12;j++){
-  const a=j*.055,s=Math.sin(a),q=Math.cos(a),end=R+(j%3===0?26:19);
-  line(g,x+(R+13)*s,y+(R+13)*q,x+end*s,y+end*q,'#d7e5ff8a',1)
- }
- line(g,x,y,x,y+R+37,'#e1efff6b',1,[5,6]);
- for(let i=1;i<=5;i++){
-  const a=theta-Math.sign(Math.sin(.53*t)||1)*i*.15;
-  if(Math.abs(a)>.68)continue;
-  const u=x+Math.sin(a)*R,v=y+Math.cos(a)*R;
-  line(g,x,y,u,v,'#ffd49020');circle(g,u,v,r*.95,'#ffd5960b');
-  arc(g,u,v,r*.95,-Math.PI,Math.PI,'#ffe2ad45',1.2);
- }
- g.shadowBlur=14;g.shadowColor='#ffad39';arc(g,x,y,R,Math.min(0,theta),Math.max(0,theta),'#ffbc5fdd',2.2);g.shadowBlur=0;
- circle(g,x,y+R,3.8,'#ffe2ad');wire(g,x,y,X,Y,r);ball(g,X,Y,r,theta,0,true);g.restore()
 }
 function arrow(g,x,y,u,v,col,label){
  const a=Math.atan2(v,u),X=x+u,Y=y+v;
@@ -145,11 +124,12 @@ export function drawLab(c,s){
 }
 export function plot(c,s){
  const [g,w,h]=fit(c);if(!w)return;
- const maxA=Math.max(10,...s.p.map(p=>Math.abs(p.A))),start=Math.max(0,s.t-10),X=t=>36+(w-47)*(t-start)/10,Y=a=>(h-13)/2-(h-42)*a/2/maxA;
+ const maxA=Math.ceil(Math.max(10,...s.history.flatMap(r=>r.angles.map(Math.abs)))),start=Math.max(0,s.t-10),X=t=>36+(w-47)*(t-start)/10,Y=a=>(h-13)/2-(h-42)*a/2/maxA;
  for(const a of [-maxA,0,maxA]){line(g,36,Y(a),w-10,Y(a),'#35445e');text(g,a+'°',29,Y(a)+4,'#adbfdc',11,'right')}
  for(let t=Math.ceil(start/2)*2;t<=start+10;t+=2)text(g,''+t,X(t),h-3,'#b3c6e2',11);
  s.m.forEach((m,i)=>{
-  g.beginPath();for(let j=0;j<=360;j++){const t=start+(s.t-start)*j/360;g.lineTo(X(t),Y(m.at(t).angle/rad))}
+  g.beginPath();for(const r of s.history)if(r.angles[i]!=null)g.lineTo(X(r.t),Y(r.angles[i]));
   g.lineWidth=i?2:2.5;g.strokeStyle=i?sky:brass;g.setLineDash(i?[6,4]:[]);g.stroke();g.setLineDash([]);circle(g,X(s.t),Y(m.at(s.t).angle/rad),3.7,g.strokeStyle);
  })
 }
+export {fit,ball,line,text,circle,arrow,sky,brass};

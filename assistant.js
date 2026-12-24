@@ -16,12 +16,12 @@ function localAnswer(question,s){
  const has=r=>r.test(str),a={...s.p[s.active]},m=motion(a),stand=s.p.map(p=>({...p}));
  const reply=(text,action={})=>({text,action});
  const duo=(x,y,text,opts={})=>reply(text,{pendulums:[{...x,A:x.A||25},{...y,A:y.A||25}],playing:true,...opts});
- const set=(change,text)=>{stand[s.active]=clean({...a,...change});return reply(text,{pendulums:stand,playing:true})};
+ const set=(change,text)=>{stand[s.active]=clean({...a,...change});return reply(text,{pendulums:stand})};
  const pair=!explanationOnly(question)&&has(/сравн|второй|два маят|второго|рядом|сопостав/);
  const cmd=has(/постав|покаж|мен[яи]|перенес|зада[йт]|сдела|увелич|уко[р]|уменьш|установ|давай|добав|повес|помен|включ|хочу|длиннее|короче|попроб/);
  const why=has(/почему|объясн|зачем|как это|одинаков|синхрон/);
  const off=has(/скро|убер|отключ|выключ|без |убрать/);
- if(has(/сбро|сначала|исходн|заново/))return reply('Вернул начальные условия. Нить длиной в метр, груз в один килограмм и угол 30°.',{pendulums:[example()],playing:true,graph:false,force:false,rate:1});
+ if(has(/сбро|сначала|исходн|заново/))return reply('Вернул начальные условия. Нить длиной в метр, груз в один килограмм и угол 30°.',{reset:true,pendulums:[example()],playing:true,graph:false,force:false,rate:1});
  if(has(/останов|пауз|замри/))return reply('Остановил время. Можно рассмотреть положение груза.',{playing:false});
  if(has(/продолж|запусти|возобнов/))return reply('Запускаю маятник.',{playing:true});
  if(has(/замедл|замедли|медленн.*врем|обычн.*скор|ускорь время/))return reply(has(/обычн|ускорь/)?'Вернул обычный ход времени.':'Замедлил время в четыре раза. Период в секундах опыта остаётся прежним.',{rate:has(/обычн|ускорь/)?1:.25,playing:true});

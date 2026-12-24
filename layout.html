@@ -9,42 +9,41 @@
 <div class="swing" id="heroStage" aria-hidden="true"></div>
 <div class="heroText">
 <div class="kicker"><i data-lucide="sparkles"></i> Эксперимент дня</div>
-<h1>Маятник</h1>
-<p>Что задаёт ритм качелей? Измени длину нити, подвесь груз потяжелее или перенеси опыт на Луну.</p>
-<div class="row"><a class="cta" href="#pendulum">Начать эксперимент <i data-lucide="arrow-right"></i></a><button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
+<h1>Кто упадёт<br>первым?</h1>
+<p>Один шар отпускаем, второй бросаем вперёд. Успеет ли первый коснуться земли раньше?</p>
+<div class="row"><a class="cta" href="#free-fall">Начать эксперимент <i data-lucide="arrow-right"></i></a><button data-save="free-fall" class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 </div>
 </section>
-<div class="sectionHead"><h2>Залы музея</h2><span class="rule"></span><span class="cap">01 — 04</span></div>
+<div class="sectionHead" id="experiments"><h2>Открытые стенды</h2><span class="rule"></span><label class="find"><i data-lucide="search"></i><input id="search" type="search" placeholder="Найти опыт" aria-label="Найти опыт по теме или классу"></label></div>
+<div id="standList" class="standList"></div>
+<div class="sectionHead"><h2>Залы музея</h2><span class="rule"></span><span class="cap">01 — 08</span></div>
 <div id="halls"></div>
-<section class="intro"><div class="figure"></div><div><h2>Я Вектор, твой проводник</h2><p>Могу замедлить время, показать силы или устроить опыт с двумя маятниками. С чего начнём?</p></div><button id="introBtn" class="soft">Задать вопрос <i data-lucide="arrow-up-right"></i></button></section>
+<section class="intro"><div class="figure"></div><div><h2>Я Вектор, твой проводник</h2><p>Могу бросить шар на Луне, показать силы или сравнить два маятника. Выбери опыт и скажи, что хочешь проверить.</p></div><button id="introBtn" class="soft">Задать вопрос <i data-lucide="arrow-up-right"></i></button></section>
 </main>
 <main class="wrap" id="saved" hidden><h1>Избранное</h1><div id="savedBody"></div></main>
 <main class="wrap" id="lab" hidden>
-<div class="crumbs"><a href="#home"><i data-lucide="arrow-left"></i> Музей</a> / <button id="mechanics">Механика</button> / Маятник <button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
+<div class="crumbs"><a href="#home"><i data-lucide="arrow-left"></i> Музей</a> / <button id="mechanics">Механика</button> / <span id="labTitle"></span> <button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 <div class="workspace">
 <div class="left">
 <section class="instrument">
-<div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img" aria-label="Маятник. Потяни шар или отрегулируй угол в настройках."></div>
+<div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img" role="img"></div>
 <div class="hud"><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
-<div class="hint" id="hint"><i data-lucide="hand"></i> Потяни шар и отпусти</div>
+<div class="hint" id="hint"></div>
 </div>
 <div class="player">
 <button class="round" id="play" aria-label="Пауза"></button><button class="clear" id="restart" title="С начала" aria-label="С начала"><i data-lucide="rotate-ccw"></i></button>
 <button id="rate" title="Скорость времени">1×</button><span class="grow"></span>
-<button class="layer" id="force"><i data-lucide="move-up-right"></i> Силы</button><button class="layer" id="graph"><i data-lucide="chart-spline"></i> График</button><button class="layer" id="pair"><i data-lucide="columns-2"></i> Сравнить</button>
+<button class="layer" id="force"><i data-lucide="move-up-right"></i> Силы</button><button class="layer" id="graph"><i data-lucide="chart-spline"></i> График</button><button class="layer" id="extra"></button>
 </div>
-<div id="plot" hidden><div class="plotTitle">Угол отклонения, ° <span>Время, с</span></div><canvas id="chart"></canvas></div>
+<div id="plot" hidden><div class="plotTitle"><span id="graphLabel"></span> <span>Время, с</span></div><canvas id="chart"></canvas></div>
 </section>
+<div id="result" hidden></div>
 <section class="settings">
-<div class="row"><h3>Условия опыта</h3><div id="choose" hidden><button id="selA">А</button><button id="selB">Б</button></div><button class="reset" id="reset">Сбросить</button></div>
-<div class="params">
-<label>Длина нити <output id="outL"></output><input type="range" min="0.25" max="2.5" step="0.05" id="L"></label>
-<label>Масса груза <output id="outM"></output><input type="range" min="0.1" max="10" step=".1" id="M"></label>
-<label>Угол старта <output id="outA"></output><input type="range" id="A" min="-65" max="65" step="1"></label>
-</div>
+<div class="row"><h3>Условия опыта</h3><div id="choose"></div><button id="reset" class="reset">Сбросить</button></div>
+<div id="controls"></div>
 <div class="planets"><span>Гравитация</span><button id="earth" class="world"><i data-lucide="earth"></i> Земля</button><button id="moon" class="world"><i data-lucide="moon"></i> Луна</button><button id="mars" class="world"><i data-lucide="orbit"></i> Марс</button><span id="gravity"></span></div>
 </section>
-<details id="theory"><summary>Как это работает? <i data-lucide="chevron-down"></i></summary><div class="explain"><p>Период — время, за которое шар проходит полный путь туда и обратно. У короткой нити период меньше. Чем сильнее притяжение, тем быстрее маятник возвращается к нижней точке.</p><div class="formula">T ≈ 2π √(L / g)</div><p>Так можно оценить период при малых углах. L — длина до центра груза в метрах, g — ускорение свободного падения. Масса сокращается в уравнении движения. Попробуй добавить второй шар и сделать его тяжелее.</p><p id="approx"></p><p>На стенде нить невесома и не растягивается. Груз считаем материальной точкой. Трения и сопротивления воздуха нет. Расчёт учитывает и большие отклонения. В режиме сравнения масштаб у двух маятников общий.</p></div></details>
+<details id="theory"><summary>Формулы и расчёты <i data-lucide="chevron-down"></i></summary><div id="equations" class="explain"></div></details>
 </div>
 <aside id="assistant">
 <div class="botHeader"><div class="figure"></div><div><h2>Вектор</h2><span id="status">Помощник музея</span></div><button id="clearChat" class="clear" title="Очистить диалог" aria-label="Очистить диалог"><i data-lucide="message-square-plus"></i></button></div>

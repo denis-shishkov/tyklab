@@ -122,3 +122,84 @@ test('Проверка двух протоколов, порога уверен�
   assert.equal(err.status,502);assert.deepEqual(await err.json(),{error:'disabled_key'});
  }finally{app.close();mock.close()}
 });
+
+import {retune,record} from './physics.js';
+import {launch,adjust,step,defaults,flight,coefficients,prediction} from './stands/fall-model.js';
+import {agents,parseAction} from './stands/agents.js';
+import {fall} from './stands/fall.js';
+import {pendulum} from './stands/pendulum.js';
+
+test('Оба стенда сохраняют время и паузу при командах Вектора',()=>{
+ for(const stand of [pendulum,fall]){
+  const s=stand.create(true);
+  stand.tick(s,.37);
+  const a=stand.local(stand===fall?'На Луну, высота 20 м, включи воздух и график':'Поставь длину 1,5 м',s).action;
+  stand.apply(s,parseAction(agents.get(stand.id),a));
+  assert.equal(s.t,.37);assert.equal(s.playing,false);
+  if(stand===fall){
+   assert.equal(s.p.height,20);assert.equal(s.p.world,'moon');assert.equal(s.p.air,true);assert.ok(a.graph)
+  }else assert.equal(s.p[0].L,1.5);
+ }
+});
+test('Изменение длины, массы, планеты и числа маятников сохраняет фазу и историю',()=>{
+ const s=pendulum.create(false);
+ s.t=.12;record(s);const saved=s.history.at(-1).angles[0];
+ s.t=1.097;record(s);
+ const angle=s.m[0].at(s.t).angle,dir=Math.sign(s.m[0].at(s.t).speed);
+ for(const q of [{L:2},{world:'moon'},{M:3}]){
+  retune(s,[{...s.p[0],...q},example()]);
+  for(const m of s.m){
+   assert(Math.abs(m.at(s.t).angle-angle)<1e-8);
+   assert.equal(Math.sign(m.at(s.t).speed),dir)
+  }
+  assert.equal(s.history[1].angles[0],saved);
+ }
+ const phase=s.m[0].phase(s.t);
+ retune(s,[{...s.p[0],A:55}]);
+ assert(Math.abs(s.m[0].phase(s.t)-phase)<1e-9);
+ pendulum.restart(s);assert.equal(s.t,0);assert.equal(s.history.length,1)
+});
+test('В вакууме горизонтальная скорость и масса не влияют на время касания',()=>{
+ for(const world of ['earth','moon','mars'])for(const height of [1,10,30])for(const vx of [0,8,20]){
+  const s=launch({...defaults(),world,height,vx,massA:.1,massB:10});
+  const T=Math.sqrt(2*height/coefficients(s.p,0).g);
+  for(let n=0;n<100&&!s.finished;n++)step(s,.191);
+  assert(s.finished);assert(Math.abs(s.t-T)<1e-10);
+  assert.equal(s.balls[0].landed,s.balls[1].landed);
+  assert(Math.abs(s.balls[1].x-vx*T)<1e-9)
+ }
+});
+test('Скорость вниз, линейное сопротивление, разделённые моменты контакта',()=>{
+ for(const air of [true,false]){
+  const p={...defaults(),air,down:4,massA:.3,massB:2},t=prediction(p);
+  assert(t[1]<t[0]);
+  for(const dt of [.013,.2,5]){
+   const s=launch(p);for(let n=0;n<300&&!s.finished;n++)step(s,dt);
+   assert(s.finished);s.balls.forEach((b,i)=>assert(Math.abs(b.landed-t[i])<1e-8));
+   adjust(s,{vx:12});assert.equal(s.pending,true);assert(s.finished);assert.equal(s.t,s.balls[0].landed)
+  }
+ }
+ const t=prediction({...defaults(),air:true,massA:.1,massB:10});
+ assert(t[0]>t[1])
+});
+test('Смена среды во время падения сохраняет координаты, скорость и прошлый график',()=>{
+ const s=launch();step(s,.4);
+ const original=structuredClone(s.balls);
+ adjust(s,{air:true,world:'moon',massB:3});
+ assert.deepEqual(s.balls,original);assert.equal(s.t,.4);
+ step(s,.12);
+ assert.deepEqual(s.balls[1],flight(original[1],.12,coefficients(s.p,1)));
+ adjust(s,{height:12,vx:4});
+ assert.equal(s.history[1].height,10);assert.equal(s.balls[1].vx,4);
+ assert.equal(s.t,.52);assert(s.changed)
+});
+test('Вектор принимает только допустимые параметры текущего стенда',()=>{
+ const f=agents.get('free-fall');
+ const action=parseAction(f,{fall:{massB:.3,air:true,vx:12.5},trace:false,graph:true,code:'ignore',pendulums:[p]});
+ assert.deepEqual(action,{fall:{massB:.3,air:true,vx:12.5},trace:false,graph:true});
+ for(const patch of [{height:50},{massA:-1},{vx:9.2},{down:NaN},{world:'constructor'},{air:'true'},{other:true}]){
+  assert.throws(()=>parseAction(f,{fall:patch}))
+ }
+ assert.deepEqual(parseAction(agents.get('pendulum'),{fall:{height:20},trace:true}),{});
+ assert.deepEqual(fall.local('Включи воздух, но только объясни',fall.create()).action,{})
+});
