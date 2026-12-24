@@ -90,3 +90,10 @@
 }
 #imShare{margin:10px 0;color:var(--gray);font-size:13px}
 #imURL{width:100%;margin-top:5px;border:1px solid #415d81;border-radius:10px;background:#0a1422;padding:10px;font-size:16px}
+
+#imEyeTools:not([hidden]){display:flex;justify-content:center;flex-wrap:wrap;column-gap:clamp(10px,4vw,36px);margin-top:3px}
+#imEyeTools label{display:flex;gap:6px;align-items:center;min-height:36px;font-size:clamp(12px,2.9vw,14px);color:#d8eaff;cursor:pointer}
+#imEyeTools input{width:17px;height:17px;margin:0;accent-color:var(--ice)}
+@media(orientation:landscape) and (max-height:540px){
+ .instrument:is(.full,:fullscreen) #imEyeTools label{min-height:26px;font-size:12px}
+}

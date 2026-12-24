@@ -135,57 +135,94 @@ function telescope({g,p,m,w,h,y,small,handles}){
  label(g,fmt(p.length,1)+' см',mid,small?37:16,gold,11);
  if(p.prisms)label(g,'Призмы ↻',mid,y+48,gray,10)
 }
+// Map vergence monotonically to the opening of the bundle. In the
+// teaching view we expand small differences and bound extreme settings.
+// All reported distances and the image preview still come from vision().
+export function eyeGeometry(p,w,h){
+ const m=vision(p),bare=vision(p,false);
+ const R=Math.min(h*.385,w*.207),x=w*.44;
+ const sx=R*1.64*60,gap=sx*m.gap,xg=x-gap,xr=x+sx*m.retina;
+ const spread=d=>p.magnify?1+.64*Math.tanh(d/3.1):1+d*m.gap;
+ const shift=r=>p.magnify?R*.51*Math.tanh(r.delta/1.35):sx*r.delta/1000;
+ const ratio=spread(p.near-(p.glasses?p.power:0)),incident=spread(p.near);
+ const half=p.magnify?R*(.21+.052*p.pupil):p.pupil*.0005*sx;
+ const from=half/ratio;
+ // With a strong positive lens only a narrower input bundle fits the drawing.
+ const aperture=Math.min(1,.69*R/from);
+ return {R,x,xg,xr,xf:xr+shift(m),xb:xr+shift(bare),
+  height:half*aperture,from:from*aperture,slope:(incident-1)/gap}
+}
+function target(g,x,y,col,r){
+ const halo=g.createRadialGradient(x,y,0,x,y,2.4*r);
+ halo.addColorStop(0,col+'99');halo.addColorStop(1,col+'00');
+ dot(g,x,y,2.4*r,halo);
+ g.lineWidth=4;g.strokeStyle='#04142f';g.beginPath();g.arc(x,y,r,0,tau);g.stroke();
+ g.lineWidth=2;g.strokeStyle=col;g.stroke();
+ dot(g,x,y,4,'#06162b');dot(g,x,y,2.7,white)
+}
 function eye({g,p,m,w,h,y,small}){
- const R=Math.min(h*.39,w*.214),x=w*.43,sx=R*1.64/(1/60);
- const xg=x-sx*m.gap,xr=x+sx*m.retina,xf=x+sx*m.focus;
- const outline=(color,r)=>{
-  g.beginPath();g.ellipse((xr+x)/2-.13*R,y,(xr-x)/2+.13*R,r,0,0,tau);
-  g.fillStyle=color;g.fill()
- };
- outline('#87adce',R);outline('#182d4e',R-3);
- g.save();g.translate(xr,y);
- g.beginPath();g.arc(-R,0,R,-.73,.73);g.strokeStyle='#ff9975';g.lineWidth=5;g.stroke();g.restore();
- const half=p.pupil*.0005*sx;
- line(g,x-7,y-.72*R,x-7,y-half-3,sky,5);line(g,x-7,y+.72*R,x-7,y+half+3,sky,5);
- lens(g,x,y,R*.52,true);
+ const {R,x,xg,xr,xf,xb,height,from,slope}=eyeGeometry(p,w,h);
+ const retina='#ffa17b',col=m.sharp?mint:gold,sz=small?11:13,ring=small?7:9;
+ const compare=p.glasses&&Math.abs(p.power)>.001&&p.rays;
+ const center=(xr+x)/2-.13*R;
+ g.beginPath();g.ellipse(center,y,xr-center,R,0,0,tau);
+ g.fillStyle=gradient(g,x-.26*R,xr-x+.26*R,'#225473','#173557','#102441');g.fill();
+ g.lineWidth=2;g.strokeStyle='#7fa8c9';g.stroke();
+ g.beginPath();g.ellipse(center,y,xr-center,R,0,-.8,.8);
+ g.strokeStyle=retina;g.lineWidth=5;g.stroke();
+ line(g,xr,y-R*.54,xr,y+R*.54,retina+'a0',1.5,[3,4]);
+ for(const i of [-1,1])line(g,x-7,y+i*.73*R,x-7,y+i*(height+4),sky,5);
+ lens(g,x,y,R*.68,true);
  if(p.glasses){
-  lens(g,xg,y,R*.55,p.power>=0);
-  label(g,sign(p.power,2)+' дптр',xg,h-14,sky,11)
- }else label(g,'Без очков',xg,h-14,gray,11);
- const r0=vision(p,false);
- function bundle(r,ghost){
-  const power=(r===m&&p.glasses)?p.power:0;
-  for(const i of [-1,-.5,0,.5,1]){
-   const height=half*i,from=height/(1-(power-p.near)*r.gap),col=ghost?pink:i===0?gold:mint;
-   const focus=x+sx*r.focus;
-   if(!ghost){
-    ray(g,0,y-from*(1-xg/sx*p.near),xg,y-from,col);
-    ray(g,xg,y-from,x,y-height,col)
-   }
-   const end=y-height*(1-r.retina/r.focus);
-   ray(g,x,y-height,xr,end,col,ghost);
-   if(focus>xr)ray(g,xr,end,focus,y,col,true)
+  if(p.power===0){
+   g.fillStyle='#65d6ff40';g.fillRect(xg-3,y-.75*R,6,1.5*R);
+   g.strokeStyle=sky;g.lineWidth=1;g.strokeRect(xg-3,y-.75*R,6,1.5*R)
+  }else lens(g,xg,y,R*.75,p.power>0)
+ }
+ function cone(focus,ghost){
+  for(const i of [-1,-.5,.5,1]){
+   const entry=ghost?Math.min(height,from*(1+slope*(x-xg))):height;
+   const end=y-entry*i*(1-(xr-x)/(focus-x));
+   ray(g,x,y-entry*i,xr,end,ghost?pink:mint,ghost);
+   if(focus>xr)ray(g,xr,end,focus,y,ghost?pink:mint,true)
   }
  }
  if(p.rays){
-  if(p.glasses&&Math.abs(p.power)>.001)bundle(r0,true);
-  bundle(m,false);
+  if(compare)cone(xb,true);
+  const start=slope>0?Math.max(0,xg-1/slope):0;
+  for(const i of [-1,-.5,.5,1]){
+   const Y=y-from*i;
+   if(compare&&Math.abs(i)===1){
+    const t=Math.min(x-xg,(.7*R/from-1)/(slope||1e-10));
+    ray(g,xg,Y,xg+t,Y-from*i*slope*t,pink,true)
+   }
+   ray(g,start,Y+from*i*slope*(xg-start),xg,Y,compare?gold:mint);
+   ray(g,xg,Y,x,y-height*i,mint);
+   if(compare)dot(g,xg,Y,Math.abs(i)===1?3.5:2,white)
+  }
+  ray(g,start,y,xr,y,gold);
+  cone(xf,false)
  }
- line(g,xr,y-R*.42,xr,y+R*.42,'#ffb28899',1,[2,3]);
- dot(g,xf,y,4,m.sharp?mint:gold);
- const status=m.sharp?'На сетчатке':m.delta<0?'Перед сетчаткой':'За сетчаткой';
- label(g,status,Math.min(xr,w-64),16,m.sharp?mint:gold,small?10:12);
- label(g,'Сетчатка',xr,h-13,'#ffb288',11);
- label(g,'Глаз',x,16,white,11);
- if(p.glasses)label(g,'Очки',xg,16,sky,11);
- if(p.scale){
-  const shift=(xf-xr)*6;
-  const cx=w*.20,cy=y+R*.69;
-  line(g,cx-R*.57,cy,cx+R*.57,cy,gray);
-  line(g,cx,cy-8,cx,cy+8,'#ffb288',2);
-  dot(g,cx+clamp(shift,-R*.57,R*.57),cy,4,m.sharp?mint:gold);
-  label(g,'Δ '+sign(m.delta,2)+' мм',cx,cy+17,white,10)
+ // Separate the two annotations even when both focal spots nearly coincide.
+ const top=15,bottom=h-15;
+ const fx=clamp(xf,x+46,w-(small?61:84));
+ line(g,xf,y-ring-3,xf,top+18,col+'ad');
+ line(g,xf,top+18,fx,top+9,col+'ad');
+ const rx=clamp(xr,x+85,w-37);
+ line(g,xr,y+.57*R,rx,bottom-10,retina);
+ if(compare){
+  const bx=Math.min(xb,rx-(small?77:102));
+  line(g,xb,y+6,xb,y+.4*R,pink,1,[3,3]);
+  line(g,xb,y+.4*R,bx,bottom-10,pink,1,[3,3]);
+  dot(g,xb,y,5,'#182a48');dot(g,xb,y,3.5,pink);
+  label(g,'Без очков',bx,bottom,pink,sz)
  }
+ target(g,xf,y,col,ring);
+ label(g,'Фокус',fx,top,col,sz+1);
+ label(g,'Сетчатка',rx,bottom,retina,sz);
+ label(g,'Глаз',x,top,white,sz);
+ label(g,p.glasses?'Очки':'Без очков',xg,top,p.glasses?sky:gray,sz);
+ if(p.glasses)label(g,sign(p.power,3)+' дптр',xg,bottom,sky,sz)
 }
 export function diagram(canvas,s){
  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);

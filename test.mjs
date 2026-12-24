@@ -391,3 +391,54 @@ test('Точная коррекция модели учитывает расст
  assert.deepEqual(imaging.prepare('Поставь −3 дптр',p,approx),approx);
  assert.deepEqual(imaging.prepare('Настрой очки точно, но опыт не меняй',p,{}),{})
 });
+
+import {eyeGeometry} from './stands/image-view.js';
+test('Увеличенная схема сохраняет направление преломления и сторону фокуса',()=>{
+ for(const w of [300,844]){
+  for(const defect of [-3,3]){
+   const p=update(base('eye'),{defect,focus:true});
+   const view=eyeGeometry(p,w,205);
+   const exact=eyeGeometry({...p,magnify:false},w,205);
+   assert(Math.abs(view.height-view.from)>8);
+   assert(Math.abs(view.xb-view.xf)>12);
+   assert.equal(Math.sign(view.xb-view.xr),Math.sign(defect));
+   assert.equal(Math.sign(view.height-view.from),-Math.sign(p.power));
+   near(exact.height/exact.from,1-.012*p.power);
+   near((exact.xr-exact.x)/(exact.x-exact.xg),vision(p).retina/.012);
+   for(const g of [view,exact])assert(Math.abs(g.xf-g.xr)<.01)
+  }
+  for(const near of [0,5])for(const power of [-10,0,12])for(const pupil of [2,8]){
+   const p=update(base('eye'),{near,power,pupil});
+   const v=eyeGeometry(p,w,205);
+   assert(v.xg>0&&v.xg<v.x&&v.x<v.xf&&v.xf<w);
+   assert(v.from>0&&v.from<=v.R*.75&&v.height<=v.R*.68);
+   assert.equal(Math.sign(v.xf-v.xr),Math.sign(vision(p).delta))
+  }
+ }
+});
+test('Вектор использует открытый экран и актуальное положение фокуса',()=>{
+ const agent=agents.get('imaging');
+ const prompts=new Set();
+ for(const mode of ['bench','mirror','projector','eye','binoculars']){
+  const p=base(mode),guide=imaging.guide({p});
+  assert.equal(guide.key,mode);prompts.add(guide.prompt);
+  assert(agent.context({settings:p}).includes('Сейчас открыт экран'));
+  for(const q of guide.quick[0]){
+   const a=imaging.local(q,{p}).action;
+   if(a.image)assert.equal(update(p,a.image).mode,mode)
+  }
+ }
+ assert.equal(prompts.size,5);
+ assert.equal(agent.context({settings:{mode:'__proto__'}}),'');
+ const p=base('eye'),guide=imaging.guide({p});
+ assert.match(guide.hello,/перед сетчаткой/);
+ const cmd=imaging.local(guide.quick[0][0],{p}).action;
+ const corrected=update(p,cmd.image);
+ assert.match(imaging.guide({p:corrected}).hello,/точно на сетчатке/);
+ assert.equal(imaging.guide({p:corrected}).quick[0][0],'Сними очки');
+ const off=update(corrected,{glasses:false,focus:true});
+ assert.equal(off.glasses,false);
+ assert.equal(vision(off).sharp,false);
+ const link=encodeScene({...corrected,magnify:false});
+ assert.equal(decodeScene(link.split('?')[1]).magnify,false)
+});

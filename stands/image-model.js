@@ -9,7 +9,7 @@ export const fmt=(n,d=2)=>Number.isFinite(n)?String(rnd(n,d)).replace('.',',').r
 export const sign=(n,d=2)=>(n>0?'+':'')+fmt(n,d);
 export const base=mode=>({
  mode,object:mode==='eye'?'chart':mode==='bench'||mode==='mirror'?'arrow':'coast',
- rays:true,scale:true,flip:false,principal:false,virtual:mode!=='projector',
+ rays:true,scale:true,magnify:true,flip:false,principal:false,virtual:mode!=='projector',
  u:mode==='projector'?15:30,f:mode==='projector'?10:15,screen:30,diameter:5,
  first:true,second:false,f2:16,gap:12,index:1.5,flat:false,
  aimX:46,aimY:26,objective:true,ocular:true,prisms:true,fo:20,fe:5,length:25,aperture:3.2,
@@ -20,7 +20,7 @@ export const limits={
  aimX:[0,100],aimY:[0,100],fo:[10,32],fe:[-10,10],length:[2,50],aperture:[1,6],defect:[-6,6],power:[-10,12],
  near:[0,5],accommodation:[0,6],pupil:[2,8]
 };
-const flags=['rays','scale','principal','flip','virtual','first','second','flat','objective','ocular','prisms','glasses'];
+const flags=['rays','scale','magnify','principal','flip','virtual','first','second','flat','objective','ocular','prisms','glasses'];
 const commands=['focus','reset','undo','save','swap'];
 function bad(){throw Error('invalid imaging command')}
 export function validateImage(op){
@@ -100,7 +100,8 @@ export function update(p,input){
  if('power' in patch&&!('glasses' in patch))next.glasses=true;
  if('f2' in patch&&!('second' in patch))next.second=true;
  if('f' in patch&&!('flat' in patch))next.flat=false;
- if(focus){
+ // An explicit request to remove glasses takes priority over auto-focus.
+ if(focus&&!(next.mode==='eye'&&patch.glasses===false)){
   const r=calculate(next);
   if(next.mode==='eye'){
    if(r.match>12||r.match< -10)throw Error('power');

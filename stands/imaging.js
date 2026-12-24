@@ -1,7 +1,7 @@
 import {encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
 import {display} from './image-art.js';
 import {diagram} from './image-view.js';
-import {localImage,exactFocus} from './image-agent.js';
+import {localImage,exactFocus,imageGuide} from './image-agent.js';
 const key='tyklab.image.v1';
 function load(){
  try{const p=validateImage(JSON.parse(localStorage.getItem(key)));return update(base(p.mode||'projector'),p)}
@@ -36,7 +36,7 @@ const group=(...nodes)=>'<div class="imgGroup">'+nodes.join('')+'</div>';
 function inputs(p){
  if(p.mode==='eye')return group(buttons('eye',eyes))+
   '<div class="imgParams">'+control('defect','Рефракция',.25)+control('power','Очки',.125)+control('near','До предмета',.25)+control('accommodation','Аккомодация',.25)+control('pupil','Зрачок',.5)+'</div>'+
-  group(toggle('glasses','В очках'),action('far','Вдаль'),action('read','Читать с 25 см'));
+  group(action('far','Вдаль'),action('read','Читать с 25 см'));
  if(p.mode==='binoculars')return group(toggle('objective','Объектив'),toggle('ocular','Окуляр'),toggle('prisms','Призмы'),action('empty','Разобрать'))+
   '<div class="imgParams">'+control('length','Между линзами',.1)+control('fo','Фокус объектива')+control('fe','Фокус окуляра',.25,2,10)+control('aperture','Диаметр',.1)+'</div>'+
   group(action('kepler','Кеплер'),action('galileo','Галилей'),action('invert','Сменить окуляр'));
@@ -93,11 +93,12 @@ function theory(p,m){
 }
 function lesson(p,m){
  if(p.mode==='eye'){
+  const guide=p.glasses&&p.rays&&Math.abs(p.power)>.001?' Розовый пунктир показывает, как шли бы лучи без очков.':'';
   if(m.sharp){
    const why=p.glasses&&p.defect<0&&p.power<0?'Рассеивающая линза уменьшила сходимость лучей и отодвинула фокус назад. ':p.glasses&&p.defect>0&&p.power>0?'Собирающая линза помогла лучам встретиться раньше. ':'';
-   return why+'Фокус на сетчатке. Попробуй читать с 25 см и верни резкость аккомодацией.'
+   return why+'Фокус на сетчатке. Попробуй читать с 25 см и верни резкость аккомодацией.'+guide
   }
-  return (m.delta<0?'Лучи уже пересеклись до сетчатки. Нужна меньшая собирающая сила.':'На сетчатке лучи ещё не сошлись. Нужна большая собирающая сила.')+' Розовый пунктир в режиме очков показывает путь без коррекции.'
+  return (m.delta<0?'Лучи уже пересеклись до сетчатки. Нужна меньшая собирающая сила.':'На сетчатке лучи ещё не сошлись. Нужна большая собирающая сила.')+guide
  }
  if(p.mode==='binoculars')return !p.objective||!p.ocular?'Включи объектив, затем окуляр. Посмотри, что добавит каждая деталь.':!m.sharp?'Двигай окуляр, пока лучи после него не станут параллельны. Тогда глаз сможет смотреть вдаль без напряжения.':m.mag<0?'Изображение перевёрнуто. Переключи призмы и посмотри, что изменится.':'Изображение прямое. Коснись детали на левой картинке, чтобы направить на неё бинокль.';
  if(m.type==='infinity')return 'Лучи от одной точки идут параллельно. Резкую картинку на конечном расстоянии получить не удастся.';
@@ -113,9 +114,14 @@ function bind(s,{$,refresh}){
  $('settingsTitle').textContent='Конструктор';
  $('editorHead').innerHTML='<div class="imTabs">'+buttons('mode',modes)+'</div><div class="imPair">'+
   ['Before','After'].map(k=>'<div><div class="imCaption" id="imTitle'+k+'"></div><canvas id="im'+k+'"></canvas></div>').join('')+'</div>';
- $('editorDock').innerHTML='<div id="imStatus"></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
+ $('editorDock').innerHTML='<div id="imStatus"></div><div id="imEyeTools" hidden><label><input type="checkbox" id="imGlasses"> В очках</label><label><input type="checkbox" id="imMagnify"> Увеличить отклонения</label></div><div id="imFast"></div><div class="imgGroup imBar"><button id="imFocus" data-do="focus"></button>'+toggle('rays','Лучи')+toggle('scale','Шкала')+action('undo','Отменить')+'</div><div id="imError" role="status" hidden></div>';
  $('controls').innerHTML='<div class="imgGroup imSubject"><label>Предмет <select id="imObject">'+selectOptions(objects)+'</select></label><button id="imPhoto">Свой слайд</button><input id="imFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+action('save','Запомнить')+action('swap','Сравнить')+'<button id="imCopy">Ссылка на опыт</button></div><div id="imShare" hidden><label>Ссылка на настройки без личного слайда<input type="text" readonly id="imURL"></label></div><div id="imInputs"></div><p id="imLesson"></p><p id="imSafety" hidden>Учебная модель. Для подбора реальных очков нужен специалист.</p><a class="imLink" href="#optics">Открыть стол с лазером и призмами ↗</a>';
  s.lastMode='';s.cache='';
+ $('imGlasses').onchange=e=>{
+  const on=e.target.checked,match=vision(s.p).match;
+  act(on&&!s.p.power&&match>=-10&&match<=12?{focus:true}:{glasses:on})
+ };
+ $('imMagnify').onchange=e=>act({magnify:e.target.checked});
  let timer;
  function act(op){
   try{change(s,op);if(op.mode&&s.custom){s.custom=null;s.cache=''}$('imError').hidden=true;refresh()}
@@ -238,6 +244,11 @@ function bind(s,{$,refresh}){
 const units={index:'',power:' дптр',defect:' дптр',pupil:' мм',accommodation:' дптр'};
 function sync(s,$){
  const p=s.p,m=calculate(p),mode=p.mode,eye=mode==='eye',bin=mode==='binoculars';
+ $('imEyeTools').hidden=!eye;
+ $('imGlasses').checked=p.glasses;
+ $('imMagnify').checked=p.magnify;
+ if(eye)$('labStage').setAttribute('aria-label',describe(p)+(p.magnify?'. Отклонения лучей и фокуса увеличены.':'. Схема в масштабе.'));
+ else $('labStage').setAttribute('aria-label',modes[mode]+'. '+describe(p));
  if(s.lastMode!==mode){
   $('imInputs').innerHTML=inputs(p);s.lastMode=mode;
   const [k,caption,min,max,step]=eye?['power','Очки',-10,12,.125]:bin?['length','Окуляр',2,50,.1]:['screen','Экран',2,160,.5];
@@ -275,8 +286,7 @@ export const imaging={
  id:'imaging',name:'Как рождается изображение',halls:[2],grades:[8,11],icon:'scan-eye',editor:true,
  tags:'оптика очки зрение близорукость дальнозоркость линзы камера проектор бинокль лупа зеркало фокус глаз изображение',
  tagline:'Проектор, бинокль, зеркала и очки',
- prompt:'Что собрать или объяснить?',hello:'Сравни две картинки над схемой. Я могу собрать проектор, настроить бинокль или показать, почему очки возвращают резкость. С чего начнём?',
- quick:[['Покажи близорукость','Собери бинокль 5×','Покажи лупу','Переверни слайд'],['Покажи формулы','Наведи резкость','Сними очки','Покажи проектор']],
+ guide:imageGuide,
  fromLink(search){return {...this.create(),p:decodeScene(search)}},
  create(){return {p:load(),undo:[],saved:null,handles:[],t:0,rate:1,playing:false}},
  restart(s){change(s,{reset:true});s.custom=null;s.cache=''},

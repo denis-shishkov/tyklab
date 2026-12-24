@@ -25,7 +25,7 @@ export async function converse(conf,input,debit=()=>{}){
  if(!conf.enabled)throw Error('no configuration');
  const agent=agents.get(input.state?.stand??'pendulum');
  if(!agent)throw Error('unknown stand');
- const instruction=common+'\n'+agent.rules;
+ const instruction=[common,agent.rules,agent.context?.(input.state)].filter(Boolean).join('\n');
  const hist=Array.isArray(input.history)?input.history.slice(-8).filter(h=>h&&['user','assistant'].includes(h.role)&&typeof h.content==='string').map(h=>({role:h.role,content:h.content.slice(0,1300)})):[];
  // Keep prior plain-text replies as context, not as examples of the required output format.
  const messages=conf.type==='deepseek'?[{role:'user',content:JSON.stringify({history:hist,experiment:input.state,question:input.question})}]:[...hist,{role:'user',content:JSON.stringify({experiment:input.state,question:input.question})}];

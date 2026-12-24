@@ -14,6 +14,7 @@ let page='home',stand,s,revision=0;
 function refresh(manual=true){
  if(manual)revision++;
  const world=stand.sync(s,$);
+ if(stand.guide)syncGuide();
  if(stand.editor){paint();return}
  for(const name in worlds)$(name).setAttribute('aria-pressed',world===name);
  $('gravity').textContent=fmt(worlds[world][1])+' м/с²';
@@ -33,7 +34,7 @@ function mount(){
  sessions.set(stand.id,s);
  $('lab').dataset.stand=stand.id;$('labTitle').textContent=stand.name;
  $('lab').querySelector('.save').dataset.save=stand.id;
- $('question').value='';$('question').placeholder=stand.prompt;
+ $('question').value='';conversations.clear();
  $('labStage').setAttribute('aria-label',stand.name+'. '+stand.tagline);
  const host=$('labStage');
  host.onpointerdown=host.onpointerup=host.onpointermove=host.onpointercancel=host.onlostpointercapture=null;
@@ -107,7 +108,8 @@ function guide(){
  }
 }
 $('introBtn').onclick=$('guideBtn').onclick=guide;
-let backend=null,log=[],turn=0,controller=null;
+let backend=null,log=[],turn=0,controller=null,activeGuide;
+const conversations=new Map();
 function status(){
  $('mode').textContent=backend?'Сообщения и настройки опыта получает '+backend.provider+'. Не вводи личные данные.':'Локальный режим · без подключения к ИИ';
  $('status').textContent=backend?'Модель настроена':'Помощник музея';
@@ -127,16 +129,32 @@ function bubble(text,me=false){
  $('messages').scrollTop=$('messages').scrollHeight;return el
 }
 function quick(next=false){
- const texts=stand.quick[+next];
+ const texts=activeGuide.quick[+next];
  $('quick').replaceChildren();for(const t of texts){const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);$('quick').append(b)}
 }
-function resetChat(){
- turn++;controller?.abort();log=[];$('messages').replaceChildren();$('ask').querySelector('button').disabled=false;
- const hello=stand.hello;status();
- bubble(hello);log.push({role:'assistant',content:hello});
- quick()
+function resetChat(history=[]){
+ turn++;controller?.abort();$('messages').replaceChildren();$('ask').querySelector('button').disabled=false;
+ activeGuide=stand.guide?.(s)??stand;
+ $('question').placeholder=activeGuide.prompt;
+ status();log=history.slice();
+ for(const entry of log)bubble(entry.content,entry.role==='user');
+ bubble(activeGuide.hello);quick();
+ if(!stand.guide)log.push({role:'assistant',content:activeGuide.hello})
 }
-$('clearChat').onclick=resetChat;
+function syncGuide(){
+ const next=stand.guide(s);
+ if(next.key!==activeGuide.key){
+  conversations.set(activeGuide.key,log.slice(-16));
+  resetChat(conversations.get(next.key));
+  return
+ }
+ const changed=next.quick[0].join('\n')!==activeGuide.quick[0].join('\n');
+ if(next.hello!==activeGuide.hello&&$('messages').lastElementChild?.textContent===activeGuide.hello)
+  $('messages').lastElementChild.textContent=next.hello;
+ activeGuide=next;
+ if(changed)quick(log.length>0)
+}
+$('clearChat').onclick=()=>resetChat();
 $('theory').ontoggle=()=>{if($('theory').open)paint()};
 function apply(act={}){
  if(act.reset&&!stand.editor)Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});
@@ -177,6 +195,11 @@ async function ask(q){
  const current=rev===revision;
  if(current&&stand.prepare)answer.action=stand.prepare(q,s.p,answer.action);
  const info=current?apply(answer.action):'';
+ // A command can move the conversation to another screen during apply().
+ if(!thinking.isConnected){
+  bubble(q,true);$('messages').append(thinking);
+  if(backend)$('status').textContent=warning?'Локальный ответ':answer.model||'Ответ ИИ'
+ }
  const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
  const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';
  thinking.textContent=warning+text;log.push({role:'user',content:q},{role:'assistant',content:text});
