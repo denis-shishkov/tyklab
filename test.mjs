@@ -288,3 +288,11 @@ test('Установочное описание и значки загружаю
   assert.equal((await fetch(origin+'/pwa/sw.js')).status,404)
  }finally{app.close()}
 });
+
+test('Команда Вектора для спектра распознаёт вложенный флаг формул, сохраняя проверку остальных полей',()=>{
+ const agent=agents.get('optics');
+ assert.deepEqual(parseAction(agent,{optics:{preset:'spectrum',theory:true}}),{optics:{preset:'spectrum'},theory:true});
+ assert.deepEqual(parseAction(agent,{optics:{preset:'spectrum',theory:true},theory:false}),{optics:{preset:'spectrum'},theory:false});
+ assert.throws(()=>parseAction(agent,{optics:{preset:'spectrum',theory:'yes'}}));
+ assert.throws(()=>parseAction(agent,{optics:{preset:'spectrum',theory:true,code:'ignore'}}))
+});

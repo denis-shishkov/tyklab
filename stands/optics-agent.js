@@ -1,13 +1,20 @@
 import {validateOptics,colors,objectAt} from './optics-model.js';
 import {explanationOnly} from '../assistant.js';
 export const opticsAgent={
- rules:`Ты в лазерной лаборатории. Управляй столом через action.optics. Не применяй команды других стендов, времени нет. action.theory=true открывает расчёт. Все поля необязательны. Для вопроса об объяснении ничего не меняй. Для команд меняй только запрошенное.
+ rules:`Ты в лазерной лаборатории. Управляй столом через action.optics. Не применяй команды других стендов, времени нет. Не упоминай паузу и скорость времени. action.theory=true открывает расчёт. theory находится рядом с optics, не внутри. Все поля необязательны. Для вопроса об объяснении ничего не меняй. Для команд меняй только запрошенное.
 Пример {"text":"Поворачиваю зеркало","confidence":0.99,"action":{"optics":{"edits":[{"id":1,"rotate":15}],"normals":true}}}.
 Готовые опыты задаются preset внутри optics и заменяют стол. spectrum — радужный спектр из белого света и призмы, focus — 5 голубых параллельных лучей и собирающая линза №1 с f=24 см, diverge — рассеивающая, mirrors — отражение от двух зеркал №1 и №2 под 45°, empty — пусто, источник (10,32) светит вправо. Для демонстрации явлений предпочитай готовые опыты. Пример {"optics":{"preset":"focus","edits":[{"id":1,"f":15}],"color":"green","count":3}}.
 Стол 100×64 см, x вправо, y вниз от левого верхнего угла. scene.source это лазер id=0, items — приборы, selected — id выбранного. edits — упорядоченный список до 16 изменений. Добавить на луч автоматически {"add":"mirror","angle":45}, {"add":"lens","f":-20}, {"add":"prism","n":1.55}. Указывай x,y если попросили или строишь схему. До 10 приборов, нельзя накладывать друг на друга или выходить за края, держи центры в 15 см от краёв. Менять существующий, включая лазер, через id: {"id":0,"x":12,"y":32,"angle":0}. Удаление {"id":1,"remove":true}. angle абсолютный, rotate относительный в градусах, плюс по часовой. При 0 источник вправо, зеркало и линза вертикальны, вершина призмы вверх. f от 8 до 60 или от -60 до -8 см. n 1.30–1.80 при 550 нм. Первый свободный id присваивается автоматически. select выбирает id. color white/red/orange/yellow/green/cyan/blue/violet, count 1/3/5/7, normals и grid логические. Отмена действия {"optics":{"undo":true}}. Не передавай ключи вне схемы. Для белого света используется 7 длин волн, один лазер монохроматический. Углы от нормали, в градусах. readings — измерения до изменения. Числа после команды выводит сам стенд. Не выдумывай результат.`,
  parse(input){
-  if('optics' in input)return {optics:validateOptics(input.optics)};
-  return {}
+  if(!('optics' in input))return {};
+  const data=input.optics;
+  // Some providers group the formula toggle with the scene fields.
+  // Lift only that known boolean. Validate every remaining optical field.
+  if(typeof data?.theory==='boolean'){
+   const {theory,...scene}=data;
+   return {optics:validateOptics(scene),theory}
+  }
+  return {optics:validateOptics(data)}
  },reply:text=>text,editor:true
 };
 export function localOptics(q,s){
