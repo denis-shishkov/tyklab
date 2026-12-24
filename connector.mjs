@@ -59,7 +59,8 @@ export async function converse(conf,input,debit=()=>{}){
   if(typeof raw!=='string')throw Error('format');
   const obj=JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
   if(typeof obj.text!=='string'||!obj.text.trim()||obj.text.length>2000||!(typeof obj.confidence==='number'&&obj.confidence>=0&&obj.confidence<=1))throw Error('answer');
-  const action=explanationOnly(input.question)?{}:parseAction(agent,obj.action);
+  const parsed=explanationOnly(input.question)?{}:parseAction(agent,obj.action);
+  const action=agent.resolve?.(input.question,input.state,parsed)??parsed;
   return {text:agent.reply(obj.text.trim(),action,input.state),action,confidence:obj.confidence,model};
  }
  const first=await run(conf.model);

@@ -511,3 +511,16 @@ test('Вектор выбирает этапы Порро и сохраняет 
  }
  optics.apply(laser,{optics:{undo:true}});assert.equal(optics.guide(laser).key,'diverge')
 });
+
+test('Порядковый номер призмы не совпадает с номером миниатюры',()=>{
+ const agent=agents.get('imaging'),settings=base('binoculars');
+ for(const [q,n] of [['Покажи первую призму',2],['Покажи вторую призму',3],['А теперь вторую',3]]){
+  const wrong={image:{porro:n-1}};
+  assert.equal(agent.resolve(q,{settings},wrong).image.porro,n);
+  assert.equal(imaging.prepare(q,settings,wrong).image.porro,n)
+ }
+ assert.equal(agent.parse({image:{part:'prism1'}}).image.porro,2);
+ assert.equal(agent.parse({image:{part:'prism2'}}).image.porro,3);
+ assert.throws(()=>agent.parse({image:{part:'lens3'}}));
+ assert.deepEqual(imaging.prepare('Зачем нужна первая призма?',settings,{}),{})
+});

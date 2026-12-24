@@ -1,7 +1,7 @@
 import {folded,porroSteps,encodeScene,decodeScene,base,calculate,vision,describe,update,validateImage,objects,eyes,modes,fmt,sign,clamp,rnd,limits} from './image-model.js';
 import {display,orientation} from './image-art.js';
 import {diagram} from './image-view.js';
-import {localImage,exactFocus,imageGuide} from './image-agent.js';
+import {localImage,prepareImage,imageGuide} from './image-agent.js';
 import {screen} from './pages.js';
 const key='tyklab.image.v1';
 function load(){
@@ -330,7 +330,7 @@ export const imaging={
  },
  create(){return {p:load(),undo:[],saved:null,handles:[],t:0,rate:1,playing:false}},
  restart(s){change(s,{reset:true});s.custom=null;s.cache=''},
- bind,sync,local:localImage,prepare:exactFocus,
+ bind,sync,local:localImage,prepare:prepareImage,
  paint(s,c,$){
   if(s.replay&&folded(s.p)){
    s.replay=false;

@@ -56,17 +56,38 @@ export function imageGuide({p}){
  const quick=[...new Set(options)];
  return {key:p.mode,hello,prompt,quick:[quick,quick]}
 }
+// The first thumbnail is the objective. Resolve an explicitly named prism
+// independently of the model's numbering of the three thumbnails.
+function namedPart(question,mode,action){
+ const op=action?.image;
+ if((op?.mode||mode)!=='binoculars'||!op||op.undo||op.swap||op.save||op.reset||explanationOnly(question))return action;
+ const q=question.trim().toLowerCase().replaceAll('ё','е');
+ if(!/^(?:покажи|выдели|подсвети|включи|перейди|(?:а )?теперь)/.test(q)||/убери|сними|не меняй|отключи|без призм/.test(q))return action;
+ const first=/(?:перв(?:ую|ой|ая)|1-?ю)\s+призм|призм[ауые]?\s*№?\s*1/.test(q);
+ const second=/(?:втор(?:ую|ой|ая)|2-?ю)\s+призм|призм[ауые]?\s*№?\s*2/.test(q);
+ if(first&&second)return action;
+ const follow=q.match(/^(?:а )?теперь (первую|вторую)[.!?]?$/);
+ const part=first?2:second?3:follow?(follow[1]==='первую'?2:3):/^покажи объектив[.!?]?$/.test(q)?1:0;
+ if(!part)return action;
+ return {...action,image:{...op,porro:part,traceRay:false,rays:true,inside:true,prisms:true}}
+}
 export const imageAgent={
+ resolve:(q,state,action)=>namedPart(q,state?.settings?.mode,action),
  context,
  editor:true,
  rules:`Стенд «Как рождается изображение». Время, пауза и скорость отсутствуют. Отвечай про физику, без медицинских рекомендаций и подбора реальных очков. Это учебная модель. Используй action.image — плоский объект с изменениями, остальные поля сохранятся. Для формул action.theory=true. При объяснении без просьбы показать оставь всё как есть. В settings текущие условия, measurements до изменений. Точные значения после действия добавит сам стенд. Не выводи названия полей JSON в тексте. Ты не видишь пользовательский слайд. При customSlide:true не делай выводов о его содержимом. В бинокле регулируется расстояние между линзами для далёкого объекта, а не зрение человека.
 mode: projector — проектор, bench — конструктор линз, mirror — зеркала, binoculars — бинокль, eye — глаз и очки. Смена режима начинает его со стандартной схемы. Общее: object coast (маяк), chart (таблица), rocket (ракета), arrow. rays, scale, principal (главные лучи), flip, reset, undo, save, swap, focus — логические. undo, save, swap только по отдельности. focus автоматически настраивает экран, бинокль или очки по учебной модели.
 projector, bench, mirror: u расстояние от предмета до первого прибора 4–90 см, f фокус от 4 до 40 см по модулю, отрицательный у рассеивающей линзы и выпуклого зеркала. screen расстояние от последнего прибора до экрана 2–160 см, diameter диаметр 0.5–10 см. virtual=true показывает расчётный образ, false экран. Тонкие линзы: first,second включают линзы, f2 фокус второй, gap расстояние между ними 3–60 см. В bench индекс стекла index от 1.3 до 1.8 при неизменной кривизне. Зеркало flat=true плоское, для вогнутого f положительный. Примеры {"image":{"mode":"projector","f":12,"u":18,"flip":true,"focus":true}}, {"image":{"mode":"bench","f":20,"u":10,"virtual":true}}.
-binoculars: fo фокус объектива 10–32 см, fe фокус окуляра от 2 до 10 см по модулю, length 2–50 см между линзами. objective, ocular, prisms включают части. aperture диаметр 1–6 см. aimX, aimY — наведение в процентах ширины и высоты от левого верхнего угла, флаг маяка в точке (48,5), парусник в (84,69). Для 5-кратного {"image":{"mode":"binoculars","fo":20,"fe":4,"focus":true,"prisms":true}}. Внутренний вид с призмами Порро и положительным окуляром: inside:true. Показать по отдельности объектив — porro:1, первую призму — porro:2, вторую — porro:3, обзор — porro:0. Для запуска анимации пути луча передай {"image":{"mode":"binoculars","traceRay":true}}. Развёрнутая схема линз для расчёта фокуса inside:false. Убрать призмы prisms:false.
+binoculars: fo фокус объектива 10–32 см, fe фокус окуляра от 2 до 10 см по модулю, length 2–50 см между линзами. objective, ocular, prisms включают части. aperture диаметр 1–6 см. aimX, aimY — наведение в процентах ширины и высоты от левого верхнего угла, флаг маяка в точке (48,5), парусник в (84,69). Для 5-кратного {"image":{"mode":"binoculars","fo":20,"fe":4,"focus":true,"prisms":true}}. Внутренний вид с призмами Порро и положительным окуляром: inside:true. Имена деталей задавай полем part: "objective" — объектив, "prism1" — первая призма, "prism2" — вторая, "overview" — обзор. Например, на «Покажи первую призму» ответь действием {"image":{"part":"prism1"}}. Для запуска анимации пути луча передай {"image":{"mode":"binoculars","traceRay":true}}. Развёрнутая схема линз для расчёта фокуса inside:false. Убрать призмы prisms:false.
 eye: defect в дптр от -6 до 6, минус близорукость, плюс дальнозоркость, 0 норма. glasses включают очки, power их сила от -10 до 12 дптр, near величина 1/расстояние в метрах 0–5 (0 даль, 4 чтение 25 см), accommodation 0–6 дптр, pupil 2–8 мм. Оптическая сила очков в 12 мм от глаза НЕ равна рефракции. По просьбе исправить или подобрать обязательно передай focus:true без power, даже если ты можешь оценить силу приблизительно. Не назначай силу в тексте. Для сравнения без очков и с очками одновременно {"image":{"mode":"eye","defect":-3,"focus":true}}. Не подставляй power вместо defect. При просмотре без очков передай glasses:false и не передавай focus:true. Команда меняет видимый стенд, нельзя обещать другие возможности.`,
  parse(input){
   if(!('image' in input))return input.reset||input.restart?{image:{reset:true}}:{};
-  const data=input.image;
+  let data=input.image;
+  if(data&&Object.hasOwn(data,'part')){
+   const {part,...fields}=data,porro=['overview','objective','prism1','prism2'].indexOf(part);
+   if(porro<0)throw Error('unknown part');
+   data={...fields,inside:true,porro,rays:true}
+  }
   if(typeof data?.theory==='boolean'){
    const {theory,...op}=data;return {image:validateImage(op),theory}
   }
@@ -144,7 +165,8 @@ export function localImage(q,s){
 
 // If precise focusing is requested, solve for the current model, rather than
 // rounding the power of the spectacle lens to the eye's refraction.
-export function exactFocus(question,p,action){
+export function prepareImage(question,p,action){
+ action=namedPart(question,p.mode,action);
  const op=action?.image;
  if(!op||explanationOnly(question)||op.glasses===false||op.focus===false||
     op.undo||op.swap||op.save||op.reset||(op.mode||p.mode)!=='eye')return action;
