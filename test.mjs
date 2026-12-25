@@ -724,7 +724,19 @@ test('Отражение волны, противофаза и температ�
  runLab(c,3);runLab(d,3);nearLab(c.plateau,2*d.plateau);nearLab(lab.melt(c).temp,lab.melt(d).temp)
 });
 
-import {readSound,soundEvents} from './stands/sound-events.js';
+import {readSound,soundEvents,trackDrag} from './stands/sound-events.js';
+test('Перетаскивание реагирует на изменение значения и пропускает дрожание у границы',()=>{
+ const steps=[];
+ const shift=trackDrag(v=>steps.push(v),.5,.4);
+ shift(.501,.401);shift(.506,.398);shift(.51,.399);
+ assert.deepEqual(steps,[]);
+ shift(.514,.4);shift(.514,.55);shift(.514,.55);shift(1,.55);
+ for(let i=0;i<30;i++)shift(1,.55);
+ assert.deepEqual(steps,[.514,.55,1]);
+ const angle=trackDrag(v=>steps.push(v),.5);
+ angle(.5);angle(.47);angle(.47);angle(.49);
+ assert.deepEqual(steps.slice(3),[.47,.49])
+});
 import {experiments as soundPages} from './stands/pages.js';
 test('Слуховой контроль есть у всех 16 установок, открытие и перерисовка бесшумны',()=>{
  for(const page of soundPages.filter(d=>d.stand==='tour')){

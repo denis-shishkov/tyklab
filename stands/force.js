@@ -91,7 +91,7 @@ function sync(s,$){
  $('equations').innerHTML=calculate(s);
  $('labStage').setAttribute('aria-label',summary(s))
 }
-function bind(s,{$,refresh}){
+function bind(s,{$,refresh,feedback}){
  $('settingsTitle').textContent='Условия опыта';$('choose').hidden=true;$('hint').hidden=true;
  s.lastMode='';
  const host=$('labStage');
@@ -127,12 +127,12 @@ function bind(s,{$,refresh}){
  let drag;
  host.onpointerdown=e=>{
   const r=host.getBoundingClientRect(),a=s.springHit;
-  if(!a||!s.p.load||Math.abs(e.clientX-r.left-a.x)>45||Math.abs(e.clientY-r.top-a.y-18)>40)return;
-  drag={id:e.pointerId,y:e.clientY,x:s.x,scale:a.scale};host.setPointerCapture(e.pointerId);s.playing=false;refresh()
+  if(drag||e.button!==0||!a||!s.p.load||Math.abs(e.clientX-r.left-a.x)>45||Math.abs(e.clientY-r.top-a.y-18)>40)return;
+  drag={id:e.pointerId,y:e.clientY,x:s.x,scale:a.scale,cue:feedback.range(s.x,0,equilibrium(s.p)+.3)};host.setPointerCapture(e.pointerId);s.playing=false;refresh()
  };
  host.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
-  s.x=Math.max(0,Math.min(equilibrium(s.p)+.3,drag.x+(e.clientY-drag.y)/drag.scale));s.v=0;refresh()
+  s.x=Math.max(0,Math.min(equilibrium(s.p)+.3,drag.x+(e.clientY-drag.y)/drag.scale));s.v=0;drag.cue(s.x);refresh()
  };
  host.onpointerup=host.onpointercancel=host.onlostpointercapture=e=>{
   if(drag?.id!==e.pointerId)return;

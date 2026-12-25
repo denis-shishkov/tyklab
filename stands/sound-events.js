@@ -1,5 +1,16 @@
 import {amplitude,melt} from './tour-model.js';
 
+// One tracker per accepted gesture. Use the actual, clamped model values
+// (normalised to the control range) so an immovable object stays quiet.
+export function trackDrag(detent,x,y=0){
+ return (nextX,nextY=0)=>{
+  const dx=nextX-x,dy=nextY-y;
+  if(Math.hypot(dx,dy)<.012)return;
+  x=nextX;y=nextY;
+  detent(Math.abs(dx)>=Math.abs(dy)?x:y)
+ }
+}
+
 // Keep just the physical variables needed for edge detection: simulation objects mutate in place.
 export function readSound(id,s){
  const p=s.p||{},n=s.n;

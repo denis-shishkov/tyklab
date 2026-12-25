@@ -122,7 +122,7 @@ function binocularTools(){
   '<div id="imWalk"><div class="imSteps">'+['Объектив','Призма 1','Призма 2'].map((name,i)=>'<button data-porro="'+(i+1)+'"><canvas aria-hidden="true"></canvas><span>'+name+'</span></button>').join('')+'</div>'+
   '<p id="imPathText" aria-live="polite"></p></div></div>'
 }
-function bind(s,{$,refresh}){
+function bind(s,{$,refresh,feedback}){
  $('choose').hidden=true;$('hint').hidden=true;
  $('settingsTitle').textContent='Конструктор';
  $('editorHead').innerHTML='<div class="imTabs">'+Object.entries(modes).map(([k,v])=>'<a href="'+screen('imaging',k).path+'" data-mode="'+k+'">'+v+'</a>').join('')+'</div><div class="imPair">'+
@@ -232,11 +232,13 @@ function bind(s,{$,refresh}){
   const r=left.getBoundingClientRect(),width=Math.min(r.width,r.height*1.5);
   s.p=update(s.p,{aimX:clamp(rnd(50+(e.clientX-r.left-r.width/2)*100/width,1),0,100),
    aimY:clamp(rnd(50+(e.clientY-r.top-r.height/2)*150/width,1),0,100)});
+  aim.cue?.(s.p.aimX/100,s.p.aimY/100);
   refresh()
  }
  left.onpointerdown=e=>{
-  if(s.p.mode!=='binoculars'&&!scope(s.p)||aim)return;
-  aim={id:e.pointerId,prev:s.p};left.setPointerCapture(e.pointerId);e.preventDefault();moveAim(e)
+  if(s.p.mode!=='binoculars'&&!scope(s.p)||aim||e.button!==0)return;
+  aim={id:e.pointerId,prev:s.p};left.setPointerCapture(e.pointerId);e.preventDefault();moveAim(e);
+  aim.cue=feedback.drag(s.p.aimX/100,s.p.aimY/100)
  };
  left.onpointermove=e=>{if(aim?.id===e.pointerId)moveAim(e)};
  left.onpointerup=left.onpointercancel=left.onlostpointercapture=e=>{
@@ -250,7 +252,8 @@ function bind(s,{$,refresh}){
   const x=e.clientX-stage.getBoundingClientRect().left;
   const hit=s.handles.filter(h=>Math.abs(h.x-x)<25).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
   if(!hit)return;
-  drag={...hit,id:e.pointerId,x:e.clientX,prev:s.p};
+  const key=hit.key==='lens'?'u':hit.key;
+  drag={...hit,id:e.pointerId,x:e.clientX,prev:s.p,cue:feedback.range(s.p[key],...limits[key])};
   stage.setPointerCapture(e.pointerId);e.preventDefault()
  };
  stage.onpointermove=e=>{
@@ -260,10 +263,10 @@ function bind(s,{$,refresh}){
    const old=drag.prev;
    const shift=rnd(clamp(dx,Math.max(4-old.u,old.second?old.gap-60:old.screen-160),Math.min(90-old.u,old.second?old.gap-3:old.screen-2)),1);
    const patch=old.second?{gap:clamp(old.gap-shift,3,60)}:{screen:clamp(old.screen-shift,2,160)};
-   s.p=update(old,{...patch,u:clamp(rnd(old.u+shift,3),4,90)});refresh();return
+   s.p=update(old,{...patch,u:clamp(rnd(old.u+shift,3),4,90)});drag.cue(s.p.u);refresh();return
   }
   const v=drag.prev[k]+dx;
-  s.p=update(s.p,{[k]:rnd(clamp(v,...limits[k]),k==='sensor'?3:k==='length'?2:1)});refresh()
+  s.p=update(s.p,{[k]:rnd(clamp(v,...limits[k]),k==='sensor'?3:k==='length'?2:1)});drag.cue(s.p[k]);refresh()
  };
  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
   if(drag?.id===e.pointerId){remember(s,drag.prev);drag=null;refresh()}

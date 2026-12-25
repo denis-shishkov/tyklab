@@ -1,5 +1,5 @@
 import {screen} from './pages.js';
-import {kindNames,palette,colors,presets,preset,angle,objectAt,trace,localPoint,fits,editScene,rad} from './optics-model.js';
+import {W,H,kindNames,palette,colors,presets,preset,angle,objectAt,trace,localPoint,fits,editScene,rad} from './optics-model.js';
 import {drawBench} from './optics-view.js';
 import {localOptics} from './optics-agent.js';
 const fmt=(n,d=1)=>Number(n.toFixed(d)).toString().replace('.',',');
@@ -84,7 +84,7 @@ function controls(){
  <div class="optLine"><button id="normals" class="world">${icon('ruler')} Нормали</button><button id="grid" class="world">${icon('grid-2x2')} Сетка</button><button id="clearBench" class="reset">Очистить стол</button></div>
  <p class="optHint">Добавь прибор и перетащи его на луч. Потяни оранжевую ручку для поворота или задай угол ползунком. Нажатие на свободное место перемещает выбранный прибор.</p><a class="imLink" href="#imaging">Собрать проектор, бинокль или очки ↗</a>`
 }
-function bind(s,{$,refresh}){
+function bind(s,{$,refresh,feedback}){
  const host=$('labStage');
  $('choose').hidden=true;$('hint').hidden=true;
  $('controls').innerHTML=controls();$('editorDock').innerHTML=toolbar();
@@ -148,6 +148,7 @@ function bind(s,{$,refresh}){
   const p=rotate?selected():hit(q);
   const target=p||selected();
   drag={id:e.pointerId,q,x:target.x,y:target.y,angle:target.angle,rotate,blank:!p,prev:copy(s.scene)};
+  if(p)drag.cue=rotate?feedback.range(p.angle,-180,180):feedback.drag(p.x/W,p.y/H);
   host.setPointerCapture(e.pointerId);e.preventDefault();select(target.id);host.style.cursor='grabbing'
  };
  function move(q,place=false){
@@ -159,7 +160,14 @@ function bind(s,{$,refresh}){
    next.x=Math.round((place?q.x:drag.x+q.x-drag.q.x)*10)/10;
    next.y=Math.round((place?q.y:drag.y+q.y-drag.q.y)*10)/10
   }
-  if(fits(s.scene,next)){Object.assign(p,next);redraw()}
+  if(fits(s.scene,next)){
+   if(next.angle===p.angle&&next.x===p.x&&next.y===p.y)return;
+   Object.assign(p,next);
+   if(place)feedback.tap();
+   else if(drag.rotate)drag.cue(p.angle);
+   else drag.cue(p.x/W,p.y/H);
+   redraw()
+  }
   else if(place)warn(Error('space'))
  }
  host.onpointermove=e=>{if(drag?.id===e.pointerId&&!drag.blank)move(point(e))};

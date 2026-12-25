@@ -97,7 +97,7 @@ function act(s,op,i,k){
   else if(s.freeze&&!s.playing)start(s)
  }
 }
-function bind(s,{$,refresh}){
+function bind(s,{$,refresh,paint,feedback}){
  const d=item(s.n),host=$('labStage');
  $('choose').hidden=true;$('hint').hidden=true;$('settingsTitle').textContent='Настройки установки';
  $('editorHead').innerHTML='<div class="tg-head"><a href="/pilot/">← Маршруты</a><span>'+d.grade+' класс · опыт '+d.n+'</span></div><h2>'+d.name+'</h2><p>'+d.text+'</p><div id="tg-predict"></div>';
@@ -118,6 +118,13 @@ function bind(s,{$,refresh}){
  function point(e){
   const r=host.getBoundingClientRect();return [(e.clientX-r.left)*720/r.width,(e.clientY-r.top)*376/r.height]
  }
+ const field={57:'offset',93:'squeeze',101:'height',103:'pos'}[s.n];
+ function position(){
+  if(s.view3)return [s.az/(2*Math.PI), (s.tilt+.15)/1.37];
+  if(!field)return [(s.ang+.35)/.7];
+  const {min,max}=fields[s.n][field];
+  return [(s.p[field]-min)/(max-min)]
+ }
  function move(e){
   if(!drag||drag.id!==e.pointerId)return;
   const [x,y]=point(e);
@@ -127,18 +134,30 @@ function bind(s,{$,refresh}){
   else if(s.n===93)change(s,'squeeze',100+Math.max(0,175-Math.abs(x-245)));
   else if(s.n===101)change(s,'height',(188-y)/9);
   else if([15,16].includes(s.n)){s.angle=clamp((x-(s.n===15?360:203))/180,-.35,.35);restart(s)}
-  draw(s,host.querySelector('canvas'));syncLive(s)
+  drag.cue?.(...position());
+  paint()
+ }
+ host.onpointermove=move;
+ function toggle(key,value){
+  feedback.tap(key);
+  change(s,key,value);
+  refresh()
  }
  host.onpointerdown=e=>{
   if(e.button!==0||drag||locked(s))return;
   const [x,y]=point(e);
   if(!s.view3&&[39,40].includes(s.n)){
-   if(s.n===39){if(y<140&&Math.abs(x-342)<42)change(s,'sockets',s.p.sockets?0:1);else if(y<140&&Math.abs(x-535)<42)change(s,'sockets',s.p.sockets===2?1:2);else if(x>221&&x<293&&y<131)change(s,'power',1-s.p.power);else change(s,'probe',x<295?0:x<530?1:2)}
-   else change(s,'bulb',1-s.p.bulb);refresh();return
+   if(s.n===40)return toggle('bulb',1-s.p.bulb);
+   if(y<140&&Math.abs(x-342)<42)return toggle('sockets',s.p.sockets?0:1);
+   if(y<140&&Math.abs(x-535)<42)return toggle('sockets',s.p.sockets===2?1:2);
+   if(x>221&&x<293&&y<131)return toggle('power',1-s.p.power);
+   return toggle('probe',x<295?0:x<530?1:2)
   }
-  if(!s.view3&&s.n===57&&y>268){let i=Math.round((x-112)/248);if(i>=0&&i<3&&Math.abs(x-112-i*248)<48){let k=['red','green','blue'][i];change(s,k,1-s.p[k]);refresh();return}}
+  if(!s.view3&&s.n===57&&y>268){let i=Math.round((x-112)/248);if(i>=0&&i<3&&Math.abs(x-112-i*248)<48){let k=['red','green','blue'][i];return toggle(k,1-s.p[k])}}
   if(!s.view3&&![15,16,57,93,101,103].includes(s.n))return;
-  drag={id:e.pointerId,x,y,a:s.az,b:s.tilt};host.setPointerCapture(e.pointerId);move(e)
+  if(!s.view3&&s.n===101)restart(s);
+  drag={id:e.pointerId,x,y,a:s.az,b:s.tilt};host.setPointerCapture(e.pointerId);move(e);
+  drag.cue=feedback.drag(...position())
  };
  host.onpointerup=host.onpointercancel=host.onlostpointercapture=e=>{
   if(!drag||drag.id!==e.pointerId)return;drag=null;

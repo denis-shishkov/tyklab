@@ -14,7 +14,7 @@ export const pendulum={
  },
  tick(s,dt){s.t+=dt;record(s)},
  restart(s){s.t=0;s.m=s.p.map(p=>motion(p));s.history=[];record(s)},
- bind(s,{$,refresh}){
+ bind(s,{$,refresh,feedback}){
   $('controls').innerHTML=`<div class="params">
 <label>Длина нити <output id="outL"></output><input type="range" min="0.25" max="2.5" step="0.05" id="L"></label>
 <label>Масса груза <output id="outM"></output><input type="range" min="0.1" max="10" step=".1" id="M"></label>
@@ -38,15 +38,17 @@ export const pendulum={
   function pick(x,y){return s.hits?.find(h=>Math.hypot(x-h.X,y-h.Y)<Math.max(h.size+17,34))}
   let drag;
   host.onpointerdown=e=>{
-   const hit=pick(...point(e));if(!hit||drag)return;
-   e.preventDefault();host.setPointerCapture(e.pointerId);drag=hit;s.active=hit.i;s.playing=false;
-   update({A:Math.round(s.m[hit.i].at(s.t).angle/rad)},hit.i)
+   const hit=pick(...point(e));if(!hit||drag||e.button!==0)return;
+   e.preventDefault();host.setPointerCapture(e.pointerId);s.active=hit.i;s.playing=false;
+   update({A:Math.round(s.m[hit.i].at(s.t).angle/rad)},hit.i);
+   drag={...hit,id:e.pointerId,cue:feedback.range(s.p[hit.i].A,-65,65)}
   };
   host.onpointermove=e=>{
-   const [x,y]=point(e);host.style.cursor=drag?'grabbing':pick(x,y)?'grab':'default';if(!drag)return;
-   update({A:clamp(Math.round(Math.atan2(x-drag.x,Math.max(1,y-drag.y))/rad),-65,65)},drag.i)
+   const [x,y]=point(e);host.style.cursor=drag?'grabbing':pick(x,y)?'grab':'default';if(drag?.id!==e.pointerId)return;
+   update({A:clamp(Math.round(Math.atan2(x-drag.x,Math.max(1,y-drag.y))/rad),-65,65)},drag.i);
+   drag.cue(s.p[drag.i].A)
   };
-  host.onpointerup=host.onpointercancel=host.onlostpointercapture=()=>{if(drag){drag=null;s.playing=true;refresh()}};
+  host.onpointerup=host.onpointercancel=host.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;s.playing=true;refresh()}};
  },
  sync(s,$){
   const P=s.p[s.active],two=s.p.length>1;

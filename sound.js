@@ -2,7 +2,7 @@ import {nativePlayer} from './sounds/native.js';
 import tap from './sounds/tap.wav';
 import clack from './sounds/clack.wav';
 import splash from './sounds/splash.wav';
-import {readSound,soundEvents} from './stands/sound-events.js';
+import {readSound,soundEvents,trackDrag} from './stands/sound-events.js';
 const $=id=>document.getElementById(id);
 const key='tyklab-sound-v1';
 const bounded=(x,min,max)=>Math.max(min,Math.min(x,max));
@@ -230,9 +230,28 @@ export function installSound(){
   if(e.key==='Escape'&&!panel.hidden){open(false);$('soundSettings').focus()}
   if(!e.repeat&&['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key))wake()
  },true);
+ function detent(fraction){
+  if(!mic)effect('ui','detent',1,.84+bounded(fraction,0,1)*.34)
+ }
+ const hasLabSound=k=>['power','bulb','sockets','load','red','green','blue','link','parallel'].includes(k);
+ const feedback={
+  tap(key){
+   wake();
+   if(!mic&&!(enabled('lab')&&hasLabSound(key)))effect('ui','tap')
+  },
+  drag(x,y){
+   feedback.tap();
+   return trackDrag(detent,x,y)
+  },
+  range(value,min,max){
+   const fraction=v=>(v-min)/(max-min||1);
+   const move=feedback.drag(fraction(value));
+   return v=>move(fraction(v))
+  }
+ };
  document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#soundControls'))open(false);
-  if(e.target.closest('#labStage, input[type=range]'))wake()
+  if(e.target.closest('#labStage,#imBefore,input[type=range]'))wake()
  },true);
  document.addEventListener('click',e=>{
   const b=e.target.closest('button, a[href], summary, input[type=checkbox],input[type=radio]');
@@ -243,7 +262,7 @@ export function installSound(){
   if(b.dataset.do==='photo'){effect('lab','shutter');return}
   if(b.dataset.do==='focus'||b.dataset.porro){effect('lab','fit',.7,1.3);return}
   if(b.matches('[data-add],[data-color],[data-op=set]')&&enabled('lab')&&
-    (b.hasAttribute('data-add')||b.hasAttribute('data-color')||['power','bulb','sockets','load','red','green','blue','link','parallel'].includes(b.dataset.key)))return;
+    (b.hasAttribute('data-add')||b.hasAttribute('data-color')||hasLabSound(b.dataset.key)))return;
   const name=b.matches('a')?'nav':b.matches('#play,[data-op=start],[data-action=play]')?
    previous?.run?'pause':'play':b.matches('.save,[data-op=save],[data-op=mark],[data-op=ease]')?'save':'tap';
   effect('ui',name)
@@ -252,7 +271,7 @@ export function installSound(){
   const el=e.target;
   if(el.type!=='range'||el.closest('#soundPanel')||mic)return;
   const fraction=(+el.value-Number(el.min||0))/(+el.max-Number(el.min||0)||1);
-  effect('ui','detent',1,.84+fraction*.34)
+  detent(fraction)
  },true);
  function hush(){
   native?.stop();stopMic();bed=null;
@@ -262,5 +281,5 @@ export function installSound(){
  window.addEventListener('pagehide',hush);
  new MutationObserver(()=>{if($('dialog').open)hush()}).observe($('dialog'),{attributes:true,attributeFilter:['open']});
  update();
- return {leave,muted:()=>prefs.muted||(!prefs.ui&&!prefs.lab),duck(factor){duck=factor;if(duck<1)stopMic();update()},updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
+ return {leave,feedback,muted:()=>prefs.muted||(!prefs.ui&&!prefs.lab),duck(factor){duck=factor;if(duck<1)stopMic();update()},updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
 }

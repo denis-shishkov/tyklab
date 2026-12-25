@@ -58,7 +58,7 @@ function mount(){
  $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
  if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
  $('extra').dataset.action=stand.extra?.[0]||'';$('graphLabel').textContent=stand.label||'';
- stand.bind(s,{$,refresh});catalog.stars();resetChat();refresh()
+ stand.bind(s,{$,refresh,paint,feedback:sound.feedback});catalog.stars();resetChat();refresh()
 }
 $('play').onclick=()=>{if(stand.editor)return;if(s.finished)stand.restart(s);s.playing=!s.playing;refresh()};
 $('restart').onclick=()=>{stand.restart(s);refresh()};
