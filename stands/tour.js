@@ -102,7 +102,7 @@ function bind(s,{$,refresh}){
  $('choose').hidden=true;$('hint').hidden=true;$('settingsTitle').textContent='Настройки установки';
  $('editorHead').innerHTML='<div class="tg-head"><a href="/pilot/">← Маршруты</a><span>'+d.grade+' класс · опыт '+d.n+'</span></div><h2>'+d.name+'</h2><p>'+d.text+'</p><div id="tg-predict"></div>';
  $('editorDock').innerHTML='<div id="tg-meter"></div><div class="tg-row">'+(!staticScene(s.n)?button('start','Пуск')+button('restart','Сначала')+button('rate','1×'):'')+
-  (spatial(s.n)?button('view','Вид в 3D'):'')+button('save','Записать замер')+'</div><div id="tg-note" role="status"></div><div class="tg-params">'+config(s)+'</div>'+
+  (spatial(s.n)?button('view','Вид в 3D'):'')+(s.n===103?'<button id="listenWave" type="button" aria-pressed="false">Слушать 8 с</button>':'')+button('save','Записать замер')+'</div><div id="tg-note" role="status"></div><div class="tg-params">'+config(s)+'</div>'+
   (s.n===11?'<div class="tg-row">'+button('mark','Нанести риску')+'<input id="tg-weight" type="number" aria-label="Масса коробки, г" min="1" max="500" inputmode="numeric" placeholder="Масса, г">'+button('weigh','Проверить')+'</div>':'')+
   ([16,24].includes(s.n)?'<div class="tg-row">'+button('stopAt',s.n===24?'Стоп-кадр удара':'Поймать размах Б')+'</div>':'')+
   (s.n===80?'<div class="tg-row">'+button('orbit','Задать круговую скорость')+'</div>':'')+
@@ -175,7 +175,7 @@ function sync(s){
   if(op==='rate')b.textContent=fmt(s.rate)+'×';
   if(op==='set')b.setAttribute('aria-pressed',+i===s.p[key])
  }
- const hint={15:'Потяни груз в сторону и отпусти.',16:'Потяни левый груз и отпусти.',39:'Коснись пустых гнёзд, ключа и контактов 1, 2, 3.',40:'Коснись схемы, чтобы снять или вернуть лампу Б.',57:'Веди ладонь по экрану или коснись прожектора.',93:'Сдвинь палец от края к центру бутылки.',101:'Потяни край вверх или вниз и отпусти.',103:'Веди микрофон вдоль оси. Светлые полосы — максимумы сигнала.'};
+ const hint={15:'Потяни груз в сторону и отпусти.',16:'Потяни левый груз и отпусти.',39:'Коснись пустых гнёзд, ключа и контактов 1, 2, 3.',40:'Коснись схемы, чтобы снять или вернуть лампу Б.',57:'Веди ладонь по экрану или коснись прожектора.',93:'Сдвинь палец от края к центру бутылки.',101:'Потяни край вверх или вниз и отпусти.',103:'Веди микрофон вдоль оси. При прослушивании слышен сигнал в этой точке. В минимуме он может исчезнуть.'};
  $('tg-drag').textContent=s.view3?'Поверни установку пальцем. Для измерений вернись к схеме.':hint[s.n]||'';
  $('labStage').style.pointerEvents='auto';$('labStage').style.touchAction=s.view3||hint[s.n]?'none':'pan-y';
  $('labStage').setAttribute('aria-label',d.name+'. '+d.text);

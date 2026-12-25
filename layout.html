@@ -1,7 +1,19 @@
 <header><div class="wrap head">
 <a class="brand" href="/" aria-label="ТыкЛаб, главная"><svg viewBox="0 0 52 48" width="46" height="44" fill="none" aria-hidden="true"><ellipse cx="25" cy="24" rx="26" ry="10" transform="rotate(-39 25 24)" stroke="currentColor" stroke-width="3.6"/><path d="M9 10C15 2 41 28 40 38Q39 47 23 34C14 26 5 14 9 10Z" stroke="currentColor" stroke-width="3"/><circle cx="25" cy="24" r="5" fill="#fff"/><circle cx="41" cy="10" r="4.3" fill="currentColor"/></svg><span>Тык<span style="color:var(--hot)">Лаб</span></span></a>
 <nav><a href="/" id="homeTab">Музей</a><a href="/saved/" id="savedTab">Избранное</a><a href="/about/" id="about">О музее</a></nav>
-<button id="guideBtn" class="guide"><span class="avatar"></span><span>Спросить Вектора</span><i data-lucide="message-circle"></i></button>
+<div id="soundControls">
+<button type="button" id="soundMute" aria-label="Выключить звук"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button type="button" id="soundSettings" aria-label="Настроить звук" title="Настроить звук" aria-expanded="false" aria-controls="soundPanel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<section id="soundPanel" aria-label="Настройки звука" hidden>
+<strong>Звук <button type="button" id="soundClose" aria-label="Закрыть настройки">×</button></strong>
+<small id="soundState" role="status"></small>
+<label for="level-ui">Интерфейс <output id="value-ui"></output></label>
+<input id="level-ui" type="range" min="0" max="100" step="5" value="35">
+<label for="level-lab">Опыты <output id="value-lab"></output></label>
+<input id="level-lab" type="range" min="0" max="100" step="5" value="45">
+<small>Отклики приборов помогают заметить события. В вакууме через пустоту звук не передаётся.</small>
+</section></div>
+<button aria-label="Спросить Вектора" id="guideBtn" class="guide"><span class="avatar"></span><span>Спросить Вектора</span><i data-lucide="message-circle"></i></button>
 </div></header>
 <main class="wrap" id="home">
 <section class="hero">
@@ -29,7 +41,7 @@
 <section class="instrument">
 <div id="editorHead"></div>
 <div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img"></div>
-<div class="hud"><span id="optReadout"></span><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
+<div class="hud"><span id="optReadout"></span><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button type="button" class="square" id="stageMute" aria-label="Выключить звук"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg></button><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
 <div class="hint" id="hint"></div>
 </div>
 <div id="editorDock"></div>

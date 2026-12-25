@@ -1,3 +1,4 @@
+import {installSound} from './sound.js';
 import {dashboard,participating} from './stands/pilot.js';
 import {origin,home,byPath,byId,screen,reading,pageTitle} from './stands/pages.js';
 import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
@@ -9,6 +10,7 @@ const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sp
 import {museum,stands} from './museum.js';
 import {drawSpectrum as drawHero} from './stands/optics-view.js';
 
+const sound=installSound();
 const catalog=museum($,icons),sessions=new Map();
 const hero=stage($('heroStage')),lab=stage($('labStage'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +31,7 @@ function refresh(manual=true){
 }
 function paint(){
  if(page!=='lab')return;
- stand.paint(s,lab,$);if(!stand.editor)$('timer').textContent=fmt(s.t)+' с';
+ stand.paint(s,lab,$);sound.updateScene(stand.id,s);if(!stand.editor)$('timer').textContent=fmt(s.t)+' с';
 }
 function mount(){
  s=sessions.get(stand.id)??stand.create(reduced);
@@ -121,6 +123,7 @@ function trackScreen(){
  if(visits.size>80)visits.delete(visits.keys().next().value)
 }
 function route(){
+ sound.leave();
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -257,7 +260,7 @@ async function ask(q){
  }
  const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
  const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';
- thinking.textContent=warning+text;log.push({role:'user',content:q},{role:'assistant',content:text});
+ thinking.textContent=warning+text;sound.reply();log.push({role:'user',content:q},{role:'assistant',content:text});
  submit.disabled=false;quick(true);$('messages').scrollTop=$('messages').scrollHeight;
  if(innerWidth<=880&&Object.keys(answer.action||{}).length&&rev===revision-1){
   const b=document.createElement('button');b.textContent=answer.action.theory?'К формулам ↑':'К опыту ↑';b.onclick=()=>(answer.action.theory?$('theory'):inst).scrollIntoView({block:'start'});$('quick').prepend(b)

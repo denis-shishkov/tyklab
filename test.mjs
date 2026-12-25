@@ -723,3 +723,51 @@ test('Отражение волны, противофаза и температ�
  const c=lab.create(115),d=lab.create(115);lab.setValue(d,'watts',800);assert.equal(d.initialIce,60);runLab(c,3);nearLab(lab.melt(c).temp,0);
  runLab(c,3);runLab(d,3);nearLab(c.plateau,2*d.plateau);nearLab(lab.melt(c).temp,lab.melt(d).temp)
 });
+
+import {readSound,soundEvents} from './stands/sound-events.js';
+import {experiments as soundPages} from './stands/pages.js';
+test('Слуховой контроль есть у всех 16 установок, открытие и перерисовка бесшумны',()=>{
+ for(const page of soundPages.filter(d=>d.stand==='tour')){
+  const s=lab.create(page.n),q=readSound('tour',s);
+  assert.deepEqual(soundEvents(null,q),[]);
+  assert.deepEqual(soundEvents(q,readSound('tour',s)),[]);
+  assert.equal(q.key,'tour:'+page.n)
+ }
+});
+test('Столкновение звучит ровно при контакте, в том числе в замедлении',()=>{
+ for(const rate of [.25,1,2]){
+  const s=lab.create(24);s.playing=true;s.rate=rate;
+  let previous=readSound('tour',s),hits=0;
+  while(!s.finished){
+   lab.step(s,rate/60);const q=readSound('tour',s);
+   if(soundEvents(previous,q).some(e=>e.name==='impact')){
+    assert(s.after);nearLab(s.t,1.05,rate/60+.00001);hits++
+   }
+   previous=q
+  }
+  assert.equal(hits,1);lab.restart(s);assert.deepEqual(soundEvents(previous,readSound('tour',s)),[])
+ }
+});
+test('В вакууме удар не слышен, в воздухе считывается касание',()=>{
+ for(const air of [0,1,2]){
+  const s=lab.create(19);lab.setValue(s,'air',air);const q=readSound('tour',s);
+  runLab(s,2);const hits=soundEvents(q,readSound('tour',s)).filter(e=>e.name==='impact');
+  assert.equal(hits.length,air?1:0)
+ }
+});
+test('Микрофон следует за амплитудой и частотой модели',()=>{
+ const s=lab.create(103),read=()=>readSound('tour',s);
+ nearLab(read().level,1);lab.setValue(s,'phase',2);nearLab(read().level,0);
+ lab.setValue(s,'pos',.25);nearLab(read().level,1);
+ lab.setValue(s,'freq',680);nearLab(read().level,0);assert.equal(read().tone,680);
+ lab.setValue(s,'speaker',0);nearLab(read().level,.5)
+});
+test('Переходы между стендами не дают ложных ударов, слышны только события',()=>{
+ const s=lab.create(89),start=readSound('tour',s);runLab(s,.3);const wet=readSound('tour',s);
+ assert.deepEqual(soundEvents(start,wet).map(e=>e.name),['splash']);
+ const spring=lab.create(11),a=readSound('tour',spring);
+ assert.deepEqual(soundEvents(wet,a),[]);lab.setValue(spring,'load',2);
+ assert.equal(soundEvents(a,readSound('tour',spring))[0].name,'spring');
+ const m=lab.create(115),cold=readSound('tour',m);runLab(m,6);
+ assert.equal(soundEvents(cold,readSound('tour',m))[0].name,'drip')
+});

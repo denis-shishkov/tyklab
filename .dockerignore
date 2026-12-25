@@ -8,5 +8,8 @@
 !vector.png
 !stands/
 !stands/*.js
+!sounds/
+!sounds/*.wav
+!sounds/*.js
 !pwa/
 !pwa/*
