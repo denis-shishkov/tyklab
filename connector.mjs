@@ -26,8 +26,9 @@ export async function converse(conf,input,debit=()=>{}){
  if(!conf.enabled)throw Error('no configuration');
  const agent=agents.get(input.state?.stand??'pendulum');
  if(!agent)throw Error('unknown stand');
- const demos=wantsDemo(input.question)?options(input.state?.stand,{p:input.state?.settings}):[];
- const instruction=[common,agent.rules,agent.context?.(input.state),
+ const lab=input.state?.lab;
+ const demos=!lab&&wantsDemo(input.question)?options(input.state?.stand,{p:input.state?.settings}):[];
+ const instruction=lab?common+'\nТы помогаешь с лабораторной работой. В experiment.lab даны название, столбцы labels с единицами, индексы осей x и y с нуля, строки rows и их источники. Нумеруй строки с единицы. null — пропуск. Используй только эти числа, приведи конкретную пару значений и предложи, что проверить дальше. Не подменяй наблюдения прогнозом, не делай вывод о причине при одновременном изменении нескольких условий. Помоги ученику сформулировать свой вывод. При нехватке данных объясни, какой замер нужен. Никаких команд, action всегда пустой.':[common,agent.rules,agent.context?.(input.state),
   input.readAloud===true&&'Твой ответ прозвучит вслух. Короткие фразы, единицы измерения словами. Если нужны формулы, объясни их смысл.',
   demos.length&&'Если просят наглядный показ и подходит один из готовых опытов, добавь поле demo в корень JSON с его ключом, оставь action пустым. Опыт запускается сначала с готовыми параметрами. Для обычных команд, других параметров и вопросов не указывай demo. Варианты — '+demos.map(k=>k+' ('+labels[k]+')').join(', ')].filter(Boolean).join('\n');
  const hist=Array.isArray(input.history)?input.history.slice(-8).filter(h=>h&&['user','assistant'].includes(h.role)&&typeof h.content==='string').map(h=>({role:h.role,content:h.content.slice(0,1300)})):[];
@@ -63,6 +64,7 @@ export async function converse(conf,input,debit=()=>{}){
   if(typeof raw!=='string')throw Error('format');
   const obj=JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
   if(typeof obj.text!=='string'||!obj.text.trim()||obj.text.length>2000||!(typeof obj.confidence==='number'&&obj.confidence>=0&&obj.confidence<=1))throw Error('answer');
+  if(lab)return {text:obj.text.trim(),action:{},confidence:obj.confidence,model};
   if(demos.includes(obj.demo))return {text:obj.text.trim(),action:{},demo:obj.demo,confidence:obj.confidence,model};
   const parsed=explanationOnly(input.question)?{}:parseAction(agent,obj.action);
   const action=agent.resolve?.(input.question,input.state,parsed)??parsed;

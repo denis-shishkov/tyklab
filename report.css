@@ -1,0 +1,63 @@
+#labBook{background:var(--panel);border:1px solid #335168;border-radius:22px;min-width:0;overflow:hidden;font-size:14px;container-type:inline-size}
+#labBook button{border:1px solid #37516b;min-height:42px;border-radius:13px;font-size:14px;font-weight:750;background:#1a2a41;padding:8px 14px;line-height:1.35}
+#labBook button:hover{border-color:var(--ice)}
+#labBook button:disabled{opacity:.42;cursor:default}
+#labBook button:is([data-lab=take],[data-lab=html],[data-lab=commit]){background:var(--hot);color:#152030;border-color:transparent}
+.labBar,.labTools,.labHeading,.labQuestion{display:flex;align-items:center;gap:10px}
+.labBar{background:linear-gradient(115deg,#18334a,#152238 74%);padding:14px 20px}
+#labBook #labToggle{display:flex;justify-content:flex-start;flex:1;background:none;border:0;text-align:left;padding:0;gap:14px;font-size:17px}
+.labIcon{color:var(--ice);font-size:27px}
+.labChevron{color:var(--ice);margin-left:auto;margin-right:8px}
+[aria-expanded=true] .labChevron{transform:rotate(180deg)}
+#labCount{display:block;color:#b1ccdf;font-weight:550;font-size:13px;margin-top:3px}
+#labFlash:not(:empty){padding:9px 20px;font-size:13px;color:#90e2d3}
+.labSection{padding:21px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.labHeading{font-size:18px;font-weight:800}
+.labHeading b{font-size:13px;color:var(--ice);padding:6px 9px;border-radius:10px;background:#1d374d}
+#labBook p{color:#bfd0e4;font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+#labBook p:empty{display:none}
+#labBook label{display:grid;gap:7px;min-width:0;font-weight:700;color:#dfeafa}
+#labBook :is(input:not([type=checkbox]),textarea,select){background:#0d1626;border:1px solid #34455f;border-radius:12px;padding:11px 12px;width:100%;min-width:0;color:white;font:500 16px/1.45 Manrope,sans-serif}
+#labBook textarea{resize:vertical;min-height:72px}
+#labBook :is(input,textarea)::placeholder{color:#93a5c1}
+#labBook :is(input,textarea,select):focus{outline:2px solid var(--ice);outline-offset:1px}
+.labTools{flex-wrap:wrap;gap:8px}
+#labBook :is(#labNotice,#labReply){color:var(--ice)}
+.labFields,.labAxes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.labFields{margin:12px auto}
+#labGrid{overflow:auto;max-height:340px;border-radius:13px;border:1px solid #2b4059;background:#0d1626}
+#labGrid table{width:100%;border-spacing:0;font-size:13px;text-align:right}
+#labGrid td,#labGrid th{padding:9px;border-bottom:1px solid #253044}
+#labGrid td{white-space:nowrap;font-family:ui-monospace,monospace}
+#labGrid thead th{position:sticky;top:0;background:#1d3046;min-width:92px;color:#c7e9ff;z-index:2}
+#labGrid tr th:first-child{position:sticky;left:0;background:#17263a;min-width:55px;text-align:center}
+#labGrid thead th:first-child{z-index:3}
+#labGrid tr:last-child td{color:#ffca91}
+#labGrid button{min-height:36px;border:0;padding:4px 7px;color:var(--ice);white-space:nowrap}
+#labBook .labLine{display:flex;align-items:center;font-size:13px}
+.labLine input{width:18px;height:18px;accent-color:var(--ice)}
+.labFigure,.labEmpty{margin:0;padding:16px;background:#0d1626;border-radius:16px}
+.labEmpty{text-align:center}
+.labFigure svg{display:block;width:100%;max-width:620px;margin:auto;color:#bfd6e7}
+.labFigure figcaption{font-weight:750;color:#9be2fc}
+.labFigure figcaption:last-child{text-align:right}
+.labCoach{border:1px solid #365a74;background:#142b41;border-radius:18px;display:grid;gap:12px;padding:17px;grid-template-columns:minmax(0,1fr)}
+.labCoach .avatar{width:38px;height:38px;border-radius:50%;background-size:cover}
+#labBook .labCoach p:nth-of-type(2),#labBook #labSave{font-size:12px}
+#labBook [data-lab=clear]{justify-self:start;background:none;color:#b4c3db;border:0;padding:0}
+@container(max-width:500px){
+ .labBar,.labSection{padding:15px 12px}
+ .labIcon,.labChevron{display:none}
+ #labBook #labToggle{font-size:15px}
+ #labBook button{font-size:13px;padding:8px 10px}
+ .labAxes{grid-template-columns:1fr}
+ .labCoach,.labFigure{padding:12px}
+ .labQuestion{flex-wrap:wrap}
+ .labFigure svg{font-size:18px}
+}
+#labPrint{display:none}
+@media print{
+ html:has(#labPrint),body:has(#labPrint){background:white!important;color-scheme:light}
+ body:has(#labPrint)>:not(#labPrint){display:none!important}
+ #labPrint{display:block!important}
+}

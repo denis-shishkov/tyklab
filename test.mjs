@@ -868,3 +868,48 @@ test('Модель выбирает только известную демонс
   assert.equal((await check('Покажи на примере')).demo,undefined)
  }finally{mock.close()}
 });
+
+import {measure} from './stands/lab-data.js';
+import {number as labNumber,insight,pairs,paper,csv as labCSV} from './stands/lab-chart.js';
+test('Для каждого стенда лабораторная работа задаёт оси, единицы и числовые показания',()=>{
+ for(const page of experiments){
+  const stand={hooke,newton,imaging,pendulum,optics,feather,'free-fall':fall}[page.stand]||{id:'tour'};
+  const s=page.stand==='tour'?lab.create(page.n):page.stand==='imaging'?{p:base(page.mode)}:
+   page.stand==='newton'?experiment(page.mode):stand.create(true);
+  if(stand===optics){s.scene=preset(page.mode);s.mode=page.mode;s.paths=trace(s.scene)}
+  const {labels,values,plan,axes=[0,1]}=measure(stand,s);
+  assert(plan&&labels.length===values.length&&values.length>=2,page.id);
+  assert(values.every(v=>Number.isFinite(v)||v===null));
+  assert(axes.every(i=>labels[i]));
+  if(page.mode!=='empty')assert(values.filter(Number.isFinite).length>=2,page.id)
+ }
+});
+test('Время падения появляется только после удара, скрытый груз не раскрывается',()=>{
+ const s=fall.create(),t=lab.create(11);
+ assert.deepEqual(measure(fall,s).values.slice(1,3),[null,null]);
+ step(s,5);assert(s.finished);assert(measure(fall,s).values[1]>1);
+ lab.setValue(t,'load',4);assert.equal(measure({id:'tour'},t).values[0],null);
+ const p=pendulum.create(true);p.p[0].A=0;assert.equal(measure(pendulum,p).values[1],null)
+});
+test('Отчёт безопасно выводит текст, обрабатывает пропуски и повторные измерения',()=>{
+ assert.equal(labNumber(' −1,25 '),-1.25);assert.equal(labNumber(''),null);
+ for(const bad of ['3 см','5..2','=1+2','Infinity','0x11'])assert(Number.isNaN(labNumber(bad)));
+ const labels=['Длина, м','Время, с'],rows=[[1.5,2],[1.5,4],[null,7]].map(values=>({source:'Стенд',values}));
+ const d={x:0,y:1,rows,idea:'<script>bad()</script>',conclusion:'Тест & проверка'};
+ assert.equal(pairs(d).length,2);assert.match(insight(d,labels),/среднее Y ≈ 3/);
+ const html=paper(d,labels,'Маятник','01.01.2026');
+ assert.doesNotMatch(html,/<script>|NaN|undefined/);assert.match(html,/&lt;script&gt;/);
+ assert.equal(html.split('<circle ').length,3);assert.match(labCSV(rows,labels),/"1,5";"2"/)
+});
+test('Разбор таблицы Вектором никогда не меняет стенд',async()=>{
+ const mock=createServer((req,res)=>{
+  req.resume();
+  const content=JSON.stringify({confidence:1,action:{reset:true,playing:true},demo:'mass',text:'Сравни две точки.'});
+  res.end(JSON.stringify({choices:[{message:{content}}]}))
+ });
+ try{
+  const c={enabled:true,url:await listen(mock),model:'test',threshold:.8};
+  const r=await converse(c,{question:'Покажи на примере',state:{stand:'pendulum',lab:{x:0,y:1,rows:[[1,2],[2,4]]}}});
+  assert.deepEqual(r.action,{});assert.equal(r.demo,undefined);assert.equal(r.text,'Сравни две точки.')
+ }finally{mock.close()}
+});

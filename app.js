@@ -1,3 +1,4 @@
+import {notebook} from './stands/report.js';
 import {gallery} from './stands/gallery.js';
 import {worksheet} from './stands/worksheet.js';
 import {installVoice} from './voice.js';
@@ -15,6 +16,7 @@ import {museum,stands} from './museum.js';
 import {drawSpectrum as drawHero} from './stands/optics-view.js';
 
 const sound=installSound();
+const book=notebook(ask);
 const catalog=museum($,icons),sessions=new Map();
 const hero=stage($('heroStage')),lab=stage($('labStage'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +29,7 @@ function refresh(manual=true){
  }
  const world=stand.sync(s,$);
  if(stand.guide){syncGuide();trackScreen()}
+ book.mount(currentPage,stand,s,participating());
  if(stand.editor){paint();return}
  for(const name in worlds)$(name).setAttribute('aria-pressed',world===name);
  $('gravity').textContent=fmt(worlds[world][1])+' м/с²';
@@ -132,7 +135,7 @@ function trackScreen(){
 }
 function route(){
  disposeGallery();
- interrupt();sound.leave();
+ interrupt();sound.leave();book.leave();
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -194,7 +197,7 @@ function bubble(text,me=false){
 }
 function quick(next=false){
  const texts=activeGuide.quick[+next];
- $('quick').replaceChildren();for(const t of texts){const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);$('quick').append(b)}
+ $('quick').replaceChildren();for(const t of participating()?texts:[...texts,'Открой лабораторную работу']){const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);$('quick').append(b)}
 }
 function resetChat(history=[]){
  interrupt();voice.remember('');mountVoice();worksheet(stand,s);
@@ -245,7 +248,8 @@ function interrupt(keepPlaying=false){
   controller?.abort();turn++;
   $('ask').querySelector('[type=submit]').disabled=false;
   const last=$('messages').lastElementChild;
-  if(last?.textContent==='Думаю…')last.textContent='Остановлено.'
+  if(last?.textContent==='Думаю…')last.textContent='Остановлено.';
+  if($('labReply')?.textContent==='Разбираю данные…')$('labReply').textContent='Разбор остановлен.'
  }
  running=false;waiting=null;
  document.querySelector('.vectorFocus')?.classList.remove('vectorFocus');
@@ -276,7 +280,8 @@ function waitForStep(step,signal){
 }
 function advance(dt){
  if(waiting?.until)dt=Math.min(dt,Math.max(0,waiting.until-s.t));
- stand.tick(s,dt);
+ if(book.recording())book.advance(dt);
+ else stand.tick(s,dt);
  if(waiting&&(s.finished||waiting.until!==undefined&&s.t>=waiting.until-1e-8)){
   s.playing=false;refresh(false);waiting.done()
  }else if(s.finished)refresh(false);else paint()
@@ -309,24 +314,29 @@ async function present(key,q,thinking,signal){
  voice.remember(lines.at(-1));$('cue').textContent='Вектор  /  Итог';$('status').textContent='Показ завершён';
  voice.setBusy(false);quick(true)
 }
-async function ask(q,spoken=false,demo){
+async function ask(q,spoken=false,demo,labQuestion=false){
  q=q.trim();if(!q)return;
- const submit=$('ask').querySelector('[type=submit]');if(submit.disabled&&!running)return;
+ const submit=$('ask').querySelector('[type=submit]');if(submit.disabled&&!running){
+  if(labQuestion)$('labReply').textContent='Я ещё отвечаю на предыдущий вопрос. Подожди немного и спроси снова.';
+  return
+ }
  interrupt();
  if(spoken)q=q.replace(/^вектор[,.!\s]+/iu,'').trim()||q;
- const target=byId.get(stand.destination?.(q));
+ const report=!demo&&book.guidance(q,labQuestion);
+ const target=!report&&byId.get(stand.destination?.(q));
  if(target&&target!==currentPage){address(target);route()}
  submit.disabled=true;$('question').value='';
  const id=++turn,rev=revision,wasFinished=s.finished;controller=new AbortController();
  bubble(q,true);const thinking=bubble('Думаю…');let answer,warning='';
- const key=demo||((!target||spoken||!/^(покажи перо и ядро|открой)/i.test(q))&&identify(q,options(stand.id,s)));
+ const key=!report&&(demo||((!target||spoken||!/^(покажи перо и ядро|открой)/i.test(q))&&identify(q,options(stand.id,s))));
  if(key)return present(key,q,thinking,controller.signal);
  if(spoken||voice.audible())voice.setBusy(true);
  if(stand.id==='tour')s.help=true;
- if(backend&&!participating()){
+ const remote=backend&&!participating()&&(!report||report.lab);
+ if(remote){
   try{
-   const state={stand:stand.id,time:s.t,rate:s.rate,playing:s.playing,graph:s.graph,force:s.force,theory:$('theory').open,...stand.snapshot(s)};
-   const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,state,readAloud:voice.audible(),history:log.slice(-8)}),signal:controller.signal});
+   const state=report?{stand:stand.id,lab:report.lab}:{stand:stand.id,time:s.t,rate:s.rate,playing:s.playing,graph:s.graph,force:s.force,theory:$('theory').open,...stand.snapshot(s)};
+   const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,state,readAloud:voice.audible(),history:report?[]:log.slice(-8)}),signal:controller.signal});
    const data=await res.json();
    if(!res.ok){
     const reason={disabled_key:'Ключ API отключён у провайдера.',invalid_key:'Провайдер отклонил ключ API.',billing:'Проверь баланс API.',forbidden:'Провайдер запретил доступ.',model_missing:'Проверь название модели и адрес API.',rate_limit:'Превышен лимит запросов.',timeout:'Модель не успела ответить.'};
@@ -334,11 +344,17 @@ async function ask(q,spoken=false,demo){
     else warning=reason[data.error]||(data.error==='busy'?'Сейчас много вопросов. Попробуй чуть позже.':'ИИ недоступен.');
    }else answer=data;
   }catch{warning='Сервер недоступен.'}
- }else await new Promise(resolve=>setTimeout(resolve,300));
+ }else if(!report)await new Promise(resolve=>setTimeout(resolve,300));
  if(id!==turn)return;
- if(backend&&!participating()){
+ if(remote){
   $('status').textContent=warning?'Локальный ответ':answer?.model||'Ответ ИИ';
   if(warning)warning+=' Отвечаю локально.\n\n';
+ }
+ if(report){
+  let text=warning+(answer?.text||report.text);
+  if(report.show&&!report.show(text))text='Таблица изменилась. Задай вопрос ещё раз по новым данным.';
+  thinking.textContent=text;submit.disabled=false;voice.setBusy(false);voice.remember(text);voice.say(text,controller.signal);
+  sound.reply();$('messages').scrollTop=$('messages').scrollHeight;return
  }
  answer??=stand.local(q,s);
  // A response can arrive after impact. Never launch another trial by accident.
@@ -370,6 +386,10 @@ async function ask(q,spoken=false,demo){
   const b=document.createElement('button');b.textContent=answer.action.theory?'К формулам ↑':'К опыту ↑';b.onclick=()=>(answer.action.theory?$('theory'):inst).scrollIntoView({block:'start'});$('quick').prepend(b)
  }
 }
+inst.addEventListener('click',e=>{
+ if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;
+ if(!participating()&&((stand?.id==='tour'&&e.target.closest('[data-op="save"]'))||(stand?.id==='hooke'&&e.target.closest('[data-op="mark"]'))))book.take()
+});
 $('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 route();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
