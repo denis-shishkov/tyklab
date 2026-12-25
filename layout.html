@@ -39,6 +39,7 @@
 <div class="workspace">
 <div class="left">
 <section class="instrument">
+<div id="narration" hidden><span class="avatar"></span><div><b id="cue"></b><div id="caption"></div></div><button id="endDemo" aria-label="Остановить показ" title="Остановить показ"><i data-lucide="square"></i></button></div>
 <div id="editorHead"></div>
 <div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img"></div>
 <div class="hud"><span id="optReadout"></span><div><span class="label" id="periodTitle">Период</span><b id="period"></b></div><div><span class="label">Время</span><b id="timer">0,00 с</b></div><button type="button" class="square" id="stageMute" aria-label="Выключить звук"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg></button><button class="square" id="expand" title="На весь экран" aria-label="На весь экран"><i data-lucide="maximize"></i></button></div>
@@ -64,10 +65,19 @@
 <div class="botHeader"><div class="figure"></div><div><h2>Вектор</h2><span id="status">Помощник музея</span></div><button id="clearChat" class="clear" title="Очистить диалог" aria-label="Очистить диалог"><i data-lucide="message-square-plus"></i></button></div>
 <div id="messages" role="log" aria-live="polite"></div>
 <div class="botFoot"><div id="quick"></div>
-<form id="ask"><input id="question" autocomplete="off" placeholder="Спроси про маятник…" maxlength="650" aria-label="Вопрос Вектору"><button aria-label="Отправить" type="submit"><i data-lucide="arrow-up"></i></button></form>
+<div id="voiceBar">
+<button id="speak" aria-pressed="false" title="Озвучивать ответы"><i data-lucide="audio-lines"></i>Вслух</button>
+<button id="showDemo"><i data-lucide="clapperboard"></i>Показать опыт</button>
+<button id="replay" hidden title="Повторить последний ответ вслух" aria-label="Повторить последний ответ вслух"><i data-lucide="volume-2"></i></button>
+<button id="voiceStop" hidden><i data-lucide="square"></i>Стоп</button>
+</div>
+<div id="demoList" hidden></div>
+<div id="voiceInfo" role="status" hidden></div>
+<form id="ask"><input id="question" autocomplete="off" placeholder="Спроси про маятник…" maxlength="650" aria-label="Вопрос Вектору"><button aria-label="Отправить" type="submit"><i data-lucide="arrow-up"></i></button><button type="button" id="talk" aria-label="Задать вопрос голосом" title="Задать вопрос голосом"><i data-lucide="mic"></i></button></form>
 <div id="mode"></div></div></aside>
 </div></main>
 <section id="reading" class="wrap"></section>
 <footer class="wrap"><span>ТыкЛаб</span> Наука методом тыка<button id="install" hidden><i data-lucide="download"></i> Установить</button></footer>
+<dialog id="voiceConsent" aria-labelledby="voiceTitle"><h2 id="voiceTitle">Вопрос голосом</h2><p>Браузер может отправлять звук своему сервису распознавания. ТыкЛаб получит текст и сразу задаст вопрос Вектору. Не называй личные данные.</p><p>Скажи одну фразу. Чтобы закончить раньше, нажми микрофон ещё раз.</p><div><button id="declineMic">Отмена</button><button id="acceptMic">Начать запись</button></div></dialog>
 <dialog id="dialog"><button class="square" id="close" aria-label="Закрыть"><i data-lucide="x"></i></button><div id="content"></div></dialog>
 <div id="notice" role="status" hidden></div>

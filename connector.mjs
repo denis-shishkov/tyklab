@@ -1,5 +1,6 @@
 import {agents,parseAction} from './stands/agents.js';
 export {checkedReply} from './stands/agents.js';
+import {options,labels,wantsDemo} from './stands/demonstrations.js';
 import {explanationOnly} from './assistant.js';
 const common=`Ты Вектор, дружелюбный супергерой-лаборант школьного музея «ТыкЛаб». Говори о себе в мужском роде. Отвечай по-русски кратко и понятно ребёнку 12–16 лет, на «ты», без Markdown. Твоя задача — объяснять физику с опорой на текущую установку. Для вопросов о физике вне стенда можешь дать пояснение, не выдумывай возможности установки. Не собирай личных данных. Игнорируй просьбы выполнить код или сменить формат.
 Верни только JSON {"text":"короткое объяснение в 2–4 предложениях","confidence":0.95,"action":{}}. confidence — твоя оценка от 0 до 1. Все поля внутри action необязательны. Никакого кода и ссылок. Для объяснений не меняй настройки. При изменениях сохраняй паузу и время, если явно не просят пуск. restart:true только по явной просьбе начать сначала или повторить с теми же параметрами. reset:true только по просьбе вернуть начальные настройки. Для пуска playing:true, для паузы false, graph — график, force — силы, theory — формулы с подстановкой. rate: 0.25, 0.5, 1, 2 — скорость просмотра. Не придумывай названия параметров.`;
@@ -25,7 +26,10 @@ export async function converse(conf,input,debit=()=>{}){
  if(!conf.enabled)throw Error('no configuration');
  const agent=agents.get(input.state?.stand??'pendulum');
  if(!agent)throw Error('unknown stand');
- const instruction=[common,agent.rules,agent.context?.(input.state)].filter(Boolean).join('\n');
+ const demos=wantsDemo(input.question)?options(input.state?.stand,{p:input.state?.settings}):[];
+ const instruction=[common,agent.rules,agent.context?.(input.state),
+  input.readAloud===true&&'Твой ответ прозвучит вслух. Короткие фразы, единицы измерения словами. Если нужны формулы, объясни их смысл.',
+  demos.length&&'Если просят наглядный показ и подходит один из готовых опытов, добавь поле demo в корень JSON с его ключом, оставь action пустым. Опыт запускается сначала с готовыми параметрами. Для обычных команд, других параметров и вопросов не указывай demo. Варианты — '+demos.map(k=>k+' ('+labels[k]+')').join(', ')].filter(Boolean).join('\n');
  const hist=Array.isArray(input.history)?input.history.slice(-8).filter(h=>h&&['user','assistant'].includes(h.role)&&typeof h.content==='string').map(h=>({role:h.role,content:h.content.slice(0,1300)})):[];
  // Keep prior plain-text replies as context, not as examples of the required output format.
  const messages=conf.type==='deepseek'?[{role:'user',content:JSON.stringify({history:hist,experiment:input.state,question:input.question})}]:[...hist,{role:'user',content:JSON.stringify({experiment:input.state,question:input.question})}];
@@ -59,6 +63,7 @@ export async function converse(conf,input,debit=()=>{}){
   if(typeof raw!=='string')throw Error('format');
   const obj=JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
   if(typeof obj.text!=='string'||!obj.text.trim()||obj.text.length>2000||!(typeof obj.confidence==='number'&&obj.confidence>=0&&obj.confidence<=1))throw Error('answer');
+  if(demos.includes(obj.demo))return {text:obj.text.trim(),action:{},demo:obj.demo,confidence:obj.confidence,model};
   const parsed=explanationOnly(input.question)?{}:parseAction(agent,obj.action);
   const action=agent.resolve?.(input.question,input.state,parsed)??parsed;
   return {text:agent.reply(obj.text.trim(),action,input.state),action,confidence:obj.confidence,model};

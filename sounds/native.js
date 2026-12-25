@@ -10,10 +10,11 @@ function carrier(){
  return wav
 }
 export function nativePlayer(assets,prefs,onFailure){
+ let duck=1;
  const pool=[],url={};
  for(const [k,data] of Object.entries({...assets,tone:carrier()}))url[k]=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
  function volume(a){
-  const level=prefs.muted?0:prefs[a.bus]*.007*a.base;
+  const level=prefs.muted?0:prefs[a.bus]*.007*a.base*duck;
   a.el.volume=Math.min(1,level);a.el.muted=level<.00001
  }
  function play(bus,name,gain,speed=1,loop=false){
@@ -32,7 +33,7 @@ export function nativePlayer(assets,prefs,onFailure){
  }
  const stop=a=>{if(a?.active){a.el.pause();a.active=false}};
  return {
-  refresh(){for(const a of pool)if(a.active){if(prefs.muted||!prefs[a.bus])stop(a);else volume(a)}},
+  refresh(level){duck=level;for(const a of pool)if(a.active){if(prefs.muted||!prefs[a.bus])stop(a);else volume(a)}},
   stop(bus){for(const a of pool)if(!bus||a.bus===bus)stop(a)},
   effect(bus,name,gain,speed){
    const key=['splash','drip','bubble'].includes(name)?'splash':

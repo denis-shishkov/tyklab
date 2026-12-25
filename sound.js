@@ -18,7 +18,7 @@ export function installSound(){
  const canPlay=!!document.createElement('audio').canPlayType?.('audio/wav');
  const native=!Audio&&canPlay?nativePlayer({tap,clack,splash},prefs,unavailable):null;
  const panel=$('soundPanel'),buttons=[$('soundMute'),$('stageMute')];
- let ctx,buses,noise,bed,mic,timeout,previous,ready=false,failed=!Audio&&!native;
+ let duck=1,ctx,buses,noise,bed,mic,timeout,previous,ready=false,failed=!Audio&&!native;
  const buffers={},playing=new Set(),recent=new Map();
  function enabled(bus){return !failed&&!prefs.muted&&prefs[bus]>0&&!document.hidden}
  function dim(){return failed||prefs.muted||!prefs.ui&&!prefs.lab}
@@ -34,9 +34,9 @@ export function installSound(){
   for(const k of ['ui','lab']){
    $('level-'+k).value=prefs[k];$('value-'+k).textContent=prefs[k]+'%';
    $('level-'+k).disabled=failed;
-   if(buses)ramp(buses[k].gain,enabled(k)?prefs[k]*.007:0)
+   if(buses)ramp(buses[k].gain,enabled(k)?prefs[k]*.007*duck:0)
   }
-  native?.refresh();
+  native?.refresh(duck);
   if(!enabled('lab'))stopMic();
   micLabel()
  }
@@ -52,7 +52,7 @@ export function installSound(){
     compressor.attack.value=.002;compressor.release.value=.12;compressor.connect(ctx.destination);
     buses={};
     for(const k of ['ui','lab']){
-     const bus=buses[k]=ctx.createGain();bus.gain.value=prefs[k]*.007;bus.connect(compressor)
+     const bus=buses[k]=ctx.createGain();bus.gain.value=prefs[k]*.007*duck;bus.connect(compressor)
     }
     // Local, mono PCM16 assets. Decode synchronously for the very first tap.
     for(const [name,data] of Object.entries({tap,clack,splash})){
@@ -262,5 +262,5 @@ export function installSound(){
  window.addEventListener('pagehide',hush);
  new MutationObserver(()=>{if($('dialog').open)hush()}).observe($('dialog'),{attributes:true,attributeFilter:['open']});
  update();
- return {leave,updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
+ return {leave,muted:()=>prefs.muted||(!prefs.ui&&!prefs.lab),duck(factor){duck=factor;if(duck<1)stopMic();update()},updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
 }

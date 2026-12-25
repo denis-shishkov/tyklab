@@ -771,3 +771,63 @@ test('Переходы между стендами не дают ложных у
  const m=lab.create(115),cold=readSound('tour',m);runLab(m,6);
  assert.equal(soundEvents(cold,readSound('tour',m))[0].name,'drip')
 });
+
+import {pronounce} from './voice.js';
+import {options,labels,identify,demonstrate} from './stands/demonstrations.js';
+test('Голосовой показ требует явного запроса и учитывает стенд',()=>{
+ const keys=options('pendulum',{});
+ assert.equal(identify('Покажи как масса меняет период',keys),'mass');
+ assert.equal(identify('Покажи, почему перо падает медленнее',options('feather',{})),'air');
+ for(const q of ['Почему так?', 'Покажи формулу периода','Покажи длину 2 м','Только объясни, покажи на опыте маятника','Не запускай демонстрацию'])assert.equal(identify(q,keys),undefined);
+ assert.equal(identify('Покажи опыт',options('imaging',{})),undefined);
+ assert.equal(pronounce('1,43 с · 2 м/с · 9,81 м/с² · 11 Н'), '1,43 секунды , 2 метра в секунду , 9,81 метра в секунду в квадрате , 11 ньютонов');
+});
+test('Восемь демонстраций используют физику стендов и завершаются после измерений',()=>{
+ const done=new Set();
+ for(const [stand,initial] of [[fall,fall.create],[feather,feather.create],[pendulum,()=>pendulum.create(true)],...['inertia','acceleration','interaction'].map(mode=>[newton,()=>experiment(mode)])]){
+  for(const key of options(stand.id,initial())){
+   const state=initial(),events=[];
+   for(const cue of demonstrate(key,state)){
+    if(cue.action){
+     const a=parseAction(agents.get(stand.id),cue.action);
+     stand.apply(state,a);
+     if(!stand.editor&&a.restart)stand.restart(state)
+    }
+    if(cue.until||cue.land){
+     let frames=0;
+     while(!state.finished&&state.t<(cue.until??Infinity)){
+      assert(++frames<500);
+      stand.tick(state,Math.min(.037,(cue.until??Infinity)-state.t))
+     }
+     events.push(state.t)
+    }
+    if(cue.say)assert.doesNotMatch(cue.say,/NaN|undefined|null/)
+   }
+   assert(events.length);
+   if(key==='mass'||key==='length')assert.equal(state.m[1].T/state.m[0].T,key==='mass'?1:2);
+   if(key==='air'){assert(events[0]>events[1]);assert.equal(new Set(state.bodies.map(b=>b.landed)).size,1)}
+   if(key==='weight'||key==='throw')assert(state.balls[0].landed>state.balls[1].landed);
+   if(key==='inertia')assert.equal(state.carts[0].v,0);
+   if(key==='acceleration')assert.equal(state.carts[0].v,2*state.carts[1].v);
+   if(key==='interaction')assert.equal(state.carts[0].v,-2*state.carts[1].v);
+   done.add(key)
+  }
+ }
+ assert.deepEqual(done,new Set(Object.keys(labels)))
+});
+test('Модель выбирает только известную демонстрацию на активном стенде',async()=>{
+ let demo='mass';
+ const mock=createServer((req,res)=>{
+  req.resume();
+  const content=JSON.stringify({confidence:1,action:{},demo,text:'Проверим вместе.'});
+  res.end(JSON.stringify({choices:[{message:{content}}]}))
+ });
+ const conf={enabled:true,url:await listen(mock),model:'demo',threshold:.8};
+ const check=question=>converse(conf,{...input,question,state:{...input.state,stand:'pendulum'}});
+ try{
+  assert.equal((await check('Покажи на примере')).demo,'mass');
+  assert.equal((await check('Только объясни на примере')).demo,undefined);
+  demo='air';
+  assert.equal((await check('Покажи на примере')).demo,undefined)
+ }finally{mock.close()}
+});

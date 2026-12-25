@@ -1,12 +1,14 @@
+import {installVoice} from './voice.js';
+import {options,labels,identify,demonstrate} from './stands/demonstrations.js';
 import {installSound} from './sound.js';
 import {dashboard,participating} from './stands/pilot.js';
 import {origin,home,byPath,byId,screen,reading,pageTitle} from './stands/pages.js';
-import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
+import {createIcons,Mic,AudioLines,Clapperboard,Square,Volume2,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
 import {worlds} from './physics.js';
 import {stage} from './renderer.js';
 import {fmt} from './assistant.js';
 const $=id=>document.getElementById(id),all=sel=>document.querySelectorAll(sel);
-const icons=()=>createIcons({icons:{ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye}});
+const icons=()=>createIcons({icons:{Mic,AudioLines,Clapperboard,Square,Volume2,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye}});
 import {museum,stands} from './museum.js';
 import {drawSpectrum as drawHero} from './stands/optics-view.js';
 
@@ -16,7 +18,10 @@ const hero=stage($('heroStage')),lab=stage($('labStage'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let page='home',stand,s,revision=0;
 function refresh(manual=true){
- if(manual)revision++;
+ if(manual){
+  revision++;
+  if(!$('narration').hidden)interrupt(true)
+ }
  const world=stand.sync(s,$);
  if(stand.guide){syncGuide();trackScreen()}
  if(stand.editor){paint();return}
@@ -79,7 +84,7 @@ function frame(now){
  const dt=Math.max(0,(now-last)/1000);last=now;
  if(!document.hidden){
   if(page==='home'&&(!lastHero||(!reduced&&now-lastHero>=32))){start+=Math.min(.07,(now-lastHero)/1000);drawHero(hero,start);lastHero=now}
-  if(page==='lab'&&s.playing&&!$('dialog').open){stand.tick(s,Math.min(.2,dt)*s.rate);if(s.finished)refresh(false);else paint()}
+  if(page==='lab'&&s.playing&&!$('dialog').open){advance(Math.min(.2,dt)*s.rate)}
  }
  requestAnimationFrame(frame)
 }
@@ -123,7 +128,7 @@ function trackScreen(){
  if(visits.size>80)visits.delete(visits.keys().next().value)
 }
 function route(){
- sound.leave();
+ interrupt();sound.leave();
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -188,6 +193,7 @@ function quick(next=false){
  $('quick').replaceChildren();for(const t of texts){const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);$('quick').append(b)}
 }
 function resetChat(history=[]){
+ interrupt();voice.remember('');mountVoice();
  turn++;controller?.abort();$('messages').replaceChildren();$('ask').querySelector('button').disabled=false;
  activeGuide=stand.guide?.(s)??stand;
  $('question').placeholder=activeGuide.prompt;
@@ -211,29 +217,107 @@ function syncGuide(){
 }
 $('clearChat').onclick=()=>resetChat();
 $('theory').ontoggle=()=>{if($('theory').open)paint()};
-function apply(act={}){
+function apply(act={},scripted=false){
  if(act.reset&&!stand.editor)Object.assign(s,stand.create(reduced),{changed:false,guess:null,last:null});
  const detail=stand.apply(s,act);
  if(!stand.editor&&(act.restart||s.finished&&act.playing))stand.restart(s);
  if([.25,.5,1,2].includes(act.rate))s.rate=act.rate;
  for(const k of ['graph','force','playing'])if(typeof act[k]==='boolean')s[k]=act[k];
  if(typeof act.theory==='boolean')$('theory').open=act.theory;
- refresh();
+ refresh(!scripted);
  return (detail?'\n\n'+detail:'')+(s.pending?'\nНажми «Новый запуск», чтобы проверить новые условия.':'');
 }
-async function ask(q){
+const voice=installVoice({sound,locked:participating,send:q=>ask(q,true),interrupt});
+let running=false,waiting=null;
+function interrupt(keepPlaying=false){
+ if(!$('narration').hidden)status();
+ if(keepPlaying!==true&&running&&s?.playing){s.playing=false;refresh(false)}
+ if($('ask').querySelector('[type=submit]').disabled){
+  controller?.abort();turn++;
+  $('ask').querySelector('[type=submit]').disabled=false;
+  const last=$('messages').lastElementChild;
+  if(last?.textContent==='Думаю…')last.textContent='Остановлено.'
+ }
+ running=false;waiting=null;
+ document.querySelector('.vectorFocus')?.classList.remove('vectorFocus');
+ $('narration').hidden=true;$('demoList').hidden=true;
+ voice.cancel()
+}
+function mountVoice(){
+ const list=$('demoList');list.replaceChildren();
+ for(const key of options(stand.id,s)){
+  const b=document.createElement('button');b.textContent=labels[key];
+  b.onclick=()=>ask('Покажи опыт «'+labels[key]+'»',false,key);list.append(b)
+ }
+ voice.render()
+}
+$('showDemo').onclick=()=>{$('demoList').hidden=!$('demoList').hidden};
+$('endDemo').onclick=interrupt;
+function waitForStep(step,signal){
+ return new Promise(resolve=>{
+  function done(){
+   signal.removeEventListener('abort',done);clearTimeout(timer);waiting=null;resolve()
+  }
+  signal.addEventListener('abort',done,{once:true});
+  let timer;
+  if(step.land||step.until){
+   waiting={until:step.until,done};s.playing=true;refresh(false)
+  }else timer=setTimeout(done,Math.min(8500,Math.max(2400,step.say.length*48)))
+ })
+}
+function advance(dt){
+ if(waiting?.until)dt=Math.min(dt,Math.max(0,waiting.until-s.t));
+ stand.tick(s,dt);
+ if(waiting&&(s.finished||waiting.until!==undefined&&s.t>=waiting.until-1e-8)){
+  s.playing=false;refresh(false);waiting.done()
+ }else if(s.finished)refresh(false);else paint()
+}
+async function present(key,q,thinking,signal){
+ running=true;voice.setBusy(true);
+ $('endDemo').title=$('endDemo').ariaLabel='Остановить показ';
+ $('narration').hidden=false;$('cue').textContent='Вектор  /  '+labels[key];
+ $('status').textContent='Показываю опыт';
+ let lines=[];
+ for(const step of demonstrate(key,s)){
+  if(signal.aborted)return;
+  document.querySelector('.vectorFocus')?.classList.remove('vectorFocus');
+  if(step.action)apply(step.action,true);
+  if(step.focus)$(step.focus)?.classList.add('vectorFocus');
+  if(step.say){
+   $('caption').textContent=step.say;lines.push(step.say);
+   thinking.textContent=lines.join('\n\n');$('messages').scrollTop=$('messages').scrollHeight;
+   if(lines.length===1)inst.scrollIntoView({block:'start'});
+   const spoken=await voice.say(step.say,signal);
+   if(signal.aborted)return;
+   if(spoken)continue
+  }
+  await waitForStep(step,signal);
+  if(signal.aborted)return
+ }
+ log.push({role:'user',content:q},{role:'assistant',content:lines.join('\n')});
+ running=false;$('ask').querySelector('[type=submit]').disabled=false;
+ $('endDemo').title=$('endDemo').ariaLabel='Закрыть итог';
+ voice.remember(lines.at(-1));$('cue').textContent='Вектор  /  Итог';$('status').textContent='Показ завершён';
+ voice.setBusy(false);quick(true)
+}
+async function ask(q,spoken=false,demo){
  q=q.trim();if(!q)return;
- const submit=$('ask').querySelector('button');if(submit.disabled)return;
+ const submit=$('ask').querySelector('[type=submit]');if(submit.disabled&&!running)return;
+ interrupt();
+ if(spoken)q=q.replace(/^вектор[,.!\s]+/iu,'').trim()||q;
  const target=byId.get(stand.destination?.(q));
  if(target&&target!==currentPage){address(target);route()}
  submit.disabled=true;$('question').value='';
  const id=++turn,rev=revision,wasFinished=s.finished;controller=new AbortController();
  bubble(q,true);const thinking=bubble('Думаю…');let answer,warning='';
+ const key=demo||((!target||spoken||!/^(покажи перо и ядро|открой)/i.test(q))&&identify(q,options(stand.id,s)));
+ if(key)return present(key,q,thinking,controller.signal);
+ if(spoken||voice.audible())voice.setBusy(true);
  if(stand.id==='tour')s.help=true;
  if(backend&&!participating()){
   try{
    const state={stand:stand.id,time:s.t,rate:s.rate,playing:s.playing,graph:s.graph,force:s.force,theory:$('theory').open,...stand.snapshot(s)};
-   const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,state,history:log.slice(-8)}),signal:controller.signal});
+   const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,state,readAloud:voice.audible(),history:log.slice(-8)}),signal:controller.signal});
    const data=await res.json();
    if(!res.ok){
     const reason={disabled_key:'Ключ API отключён у провайдера.',invalid_key:'Провайдер отклонил ключ API.',billing:'Проверь баланс API.',forbidden:'Провайдер запретил доступ.',model_missing:'Проверь название модели и адрес API.',rate_limit:'Превышен лимит запросов.',timeout:'Модель не успела ответить.'};
@@ -251,6 +335,7 @@ async function ask(q){
  // A response can arrive after impact. Never launch another trial by accident.
  if(!wasFinished&&s.finished&&answer.action?.playing&&!answer.action.restart&&!answer.action.reset)delete answer.action.playing;
  const current=rev===revision;
+ if(current&&answer.demo&&options(stand.id,s).includes(answer.demo))return present(answer.demo,q,thinking,controller.signal);
  if(current&&stand.prepare)answer.action=stand.prepare(q,s.p,answer.action);
  const info=current?apply(answer.action):'';
  // A command can move the conversation to another screen during apply().
@@ -261,7 +346,13 @@ async function ask(q){
  const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
  const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';
  thinking.textContent=warning+text;sound.reply();log.push({role:'user',content:q},{role:'assistant',content:text});
- submit.disabled=false;quick(true);$('messages').scrollTop=$('messages').scrollHeight;
+ submit.disabled=false;quick(true);voice.setBusy(false);
+ voice.remember(current?response:text);
+ // A guide change inside apply() resets the old chat and its request signal.
+ if(controller.signal.aborted)controller=new AbortController();
+ if(current)voice.say(response,controller.signal);
+ $('messages').scrollTop=$('messages').scrollHeight;
+ if(spoken&&current&&Object.keys(answer.action||{}).length)(answer.action.theory?$('theory'):inst).scrollIntoView({block:'start'});
  if(innerWidth<=880&&Object.keys(answer.action||{}).length&&rev===revision-1){
   const b=document.createElement('button');b.textContent=answer.action.theory?'К формулам ↑':'К опыту ↑';b.onclick=()=>(answer.action.theory?$('theory'):inst).scrollIntoView({block:'start'});$('quick').prepend(b)
  }
