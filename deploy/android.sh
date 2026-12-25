@@ -13,7 +13,7 @@ install_public(){
 }
 if [[ $# == 1 ]]; then
     actual=$(sha256sum "$1" | cut -d' ' -f1)
-    [[ "$actual" == fc17e32db08f49820532bc0eb4aac4747e6ff260328aadd382ccc6052aac175c ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
+    [[ "$actual" == 474583794dd13191545b4eb9626251e7efd1a7be4bfa3dae5611890090eda3f6 ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
     install_public "$1" tyklab.apk
 fi
 test -s "$dst/tyklab.apk"
