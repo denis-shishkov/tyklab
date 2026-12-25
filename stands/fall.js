@@ -169,7 +169,7 @@ export const fall={
   }else if(!s.t&&!s.playing){
    row.innerHTML='<b>Твой прогноз</b>'+['А первым','Одновременно','Б первым'].map(v=>'<button class="guess">'+v+'</button>').join('');
    for(const b of row.querySelectorAll('button'))b.onclick=()=>{s.guess=b.textContent;$('play').click()}
-  }else row.innerHTML='<b>'+(s.playing?'В полёте':'Пауза')+'</b><small>'+(s.guess?'Твой прогноз — '+s.guess:'А падает вертикально · Б брошен вперёд')+'</small>';
+  }else row.innerHTML='<b>'+(s.playing?'В полёте':'Пауза')+'</b><small>'+(s.guess?'Твой прогноз — '+s.guess:'А падает вертикально · Б движется по заданному вектору')+'</small>';
   if(s.guess&&s.finished)row.firstChild.firstChild.textContent+=' · '+(s.guess===verdict(s.balls.map(b=>b.landed))?'Прогноз верный':'Прогноз был другим');
   return s.p.world;
  },

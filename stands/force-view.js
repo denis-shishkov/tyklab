@@ -52,11 +52,11 @@ function graph(g,s,w,h,two){
 }
 function newton(g,s,w,h){
  const {line,text,box,arrow}=pen(g),p=s.p,pair=p.mode==='interaction',two=pair||p.compare;
- const a=s.carts[0],b=s.carts[1],edge=Math.min(105,w*.247),W=w-edge*2;
+ const edge=Math.min(105,w*.247),W=w-edge*2;
  const range=s.trackRange,scale=pair?Math.max(28,(w-150)/2)/range:W/range;
  // A live increase of thrust can exceed the planned track. Continue on
  // numbered sections of the same size, with a separate ruler per lane.
- const section=i=>Math.max(0,Math.ceil(Math.abs(s.carts[i].x)/range)-1);
+ const section=i=>Math.max(0,Math.ceil(Math.abs(s.carts[i].x)/range-1e-8)-1);
  const at=i=>(pair?w/2+(i?34:-34):edge)+(s.carts[i].x-(i||!pair?1:-1)*range*section(i))*scale;
  const steps=[.5,1,2,5,10,20,50,100,200,500];
  const step=steps.find(n=>n*scale>=30)||500;

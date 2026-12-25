@@ -2,7 +2,7 @@ import {worlds} from '../physics.js';
 import {calculate} from './image-model.js';
 import {forces as friction,water} from './tour-model.js';
 
-// Each symbol occurs once in a relation. Walk the expression backwards to
+// Walk the expression backwards to
 // isolate any of its leaves. Only these trusted formulas are executable.
 const operations={
  '+':[(a,b)=>a+b,(v,b)=>v-b,(v,a)=>v-a],
@@ -42,7 +42,13 @@ function isolate(node,key,result,vars){
 }
 export function solve(row,key,vars){
  const {lhs,expr,fields}=row;
- const answer=lhs==='H'&&key==='t'?(Math.sqrt(vars['v₀']**2+2*vars.g*vars.H)-vars['v₀'])/vars.g:key===lhs?value(expr,vars):isolate(expr,key,vars[lhs],vars);
+ // Flight time occurs twice. Select the non-negative time of impact.
+ let answer;
+ if(lhs==='H'&&key==='t'){
+  const v=vars['v₀'],g=vars.g;
+  if(g<=0)throw Error('Для этой формулы нужно положительное ускорение падения.');
+  answer=(Math.sqrt(v*v+2*g*vars.H)-v)/g
+ }else answer=key===lhs?value(expr,vars):isolate(expr,key,vars[lhs],vars);
  const all={...vars,[key]:answer};
  for(const [name,[unit,,signed]] of Object.entries(fields)){
   const v=all[name];
@@ -107,11 +113,13 @@ export function relations(id,s){
   if(p.mode==='microscope')return [f('Увеличение микроскопа по модулю','×','Г M 25 × Fок /',{M:['×',p.micro],Fок:cm(a.fe)}),lens(a.u,a.v)];
   if(['binoculars','telescope'].includes(p.mode))return [zoom(p.fo,p.fe),f('Длина трубы в фокусе','см','L Fоб Fок +',{Fоб:cm(p.fo),Fок:cm(p.fe)}),f('Площадь объектива','см²','S π D ² × 4 /',{D:['см',p.aperture]})];
   const u=p.mode==='camera'?p.distance:p.u,v=Number.isFinite(a.v)?a.v:-u;
+  if(p.mode==='mirror'&&p.flat)return [f('Плоское зеркало · изображение за зеркалом','см','v -1 u ×',{u:cm(u)},true)];
+  if(p.mode==='bench'&&p.second)return [f('Расстояние от второй линзы до промежуточного изображения со знаком','см','u₂ d v₁ −',{d:cm(p.gap),'v₁':cm(p.u===p.f?30:1/(1/p.f-1/u))},true),lens(u,1/(1/p.f-1/u))];
   return [lens(u,v),f('Линейное увеличение','×','Г -1 v × u /',{v:cm(v),u:cm(u)},true),...(p.mode==='mirror'?[f('Радиус сферического зеркала','см','R 2 F ×',{F:cm(p.f)},true)]:[])]
  }
  switch(s.n){
   case 15:case 16:return [period(p.length,g),frequency(2*Math.PI*Math.sqrt(p.length/g)),s.n===15?f('Шаг рисунка на ленте','см','x v T ×',{v:['см/с',[2,4,8][p.belt]],T:sec(2*Math.PI*Math.sqrt(p.length/g))}):f('Энергия связи','Дж','E k x ² × 2 /',{k:['Н/м',[0,1,2.4][p.link]],x:m(.2)})];
-  case 24:return [f('Суммарный импульс','кг·м/с','p m₁ v₁ × m₂ v₂ × +',{'m₁':kg(2),'v₁':speed(s.v1),'m₂':kg(p.mass),'v₂':speed(s.v2)},true),kinetic(2,s.v1),kinetic(p.mass,s.v2)];
+  case 24:return [f('Суммарный импульс','кг·м/с','p m₁ v₁ × m₂ v₂ × +',{'m₁':kg(p.massA??2),'v₁':speed(s.v1),'m₂':kg(p.mass),'v₂':speed(s.v2)},true),kinetic(p.massA??2,s.v1),kinetic(p.mass,s.v2)];
   case 39:case 40:return [f('Закон Ома · замкнутая цепь','А','I U R /',{U:['В',p.volts],R:ohm(p.parallel?5:20)}),f('Последовательно','Ом','R R₁ R₂ +',{'R₁':ohm(10),'R₂':ohm(10)}),f('Параллельно','Ом','R 1 1 R₁ / 1 R₂ / + /',{'R₁':ohm(10),'R₂':ohm(10)}),f('Мощность','Вт','P I ² R ×',{I:['А',p.volts/10],R:ohm(10)})];
   case 57:return [f('Крайняя тень, смещение со знаком','мм','x x₀ d +',{'x₀':['мм',p.offset,true],d:['мм',p.spread,true]},true),f('Яркость одного канала RGB','', 'C 255 k ×',{k:['доля',p.red]})];
   case 80:return [f('Круговая орбита','км/с','v μ r / √',{μ:['км³/с²',398600],r:['км',Math.hypot(s.x,s.y)]}),f('Период круговой орбиты','с','T 2 π × r × v /',{r:['км',8000],v:['км/с',p.speed]})];

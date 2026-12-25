@@ -83,6 +83,7 @@ export const pendulum={
   })},
  snapshot(s){return {pendulums:s.p,selected:s.active,values:s.m.map((m,i)=>({period:s.p[i].A?m.T:null,...m.at(s.t)}))}},
  apply(s,a){
+  if(Object.hasOwn(charts,a.curve))s.curve=a.curve;
   if(!a.pendulums?.length)return '';
   retune(s,a.pendulums);s.active=s.p.length-1;s.changed=true;
   return describe(s.p)

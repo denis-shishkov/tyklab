@@ -32,7 +32,7 @@ function reflected(canvas,mode,bend,distance,t){
   const u=(i-w/2)*2.02/h,v=(h/2-j)*2.02/h;
   let X=u,Y=v,Z=0;
   for(let k=0;k<4;k++){Z=surface(X,Y);X=u*(1-Z/eye);Y=v*(1-Z/eye)}
-  const nx=(Z-surface(X+.001,Y))*1000,ny=(Z-surface(X,Y+.001))*1000;
+  const nx=(surface(X,Y)-surface(X+.001,Y))*1000,ny=(surface(X,Y)-surface(X,Y+.001))*1000;
   const dot=2*(u*nx+v*ny-eye)/(1+nx*nx+ny*ny);
   const a=u-dot*nx,b=v-dot*ny,c=-eye-dot;
   Y+=1.13;

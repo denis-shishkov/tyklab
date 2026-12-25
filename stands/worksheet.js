@@ -28,7 +28,7 @@ export function worksheet(stand,s){
    b.setAttribute('aria-pressed',k===key);b.onclick=()=>{key=k;render()};$('unknown').append(b);
    if(k===key)continue;
    const label=document.createElement('label');label.textContent=k+(unit?', '+unit:'');
-   const input=document.createElement('input');input.name=k;input.inputMode='decimal';input.value=number(data[k]);
+   const input=document.createElement('input');input.name=k;input.inputMode=row.fields[k][2]?'text':'decimal';input.value=number(data[k]);
    input.autocomplete='off';input.oninput=calculate;label.append(input);$('given').append(label)
   }
   calculate()

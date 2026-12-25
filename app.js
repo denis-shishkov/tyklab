@@ -199,7 +199,7 @@ function quick(next=false){
 function resetChat(history=[]){
  interrupt();voice.remember('');mountVoice();worksheet(stand,s);
  disposeGallery();disposeGallery=gallery(stand.id==='imaging'?s.p.mode:'',$('gallery'));
- const help={pendulum:'Потяни шар за груз и отпусти',hooke:'Потяни оранжевый груз вверх или вниз',optics:'Перетащи прибор. Поверни его за оранжевую ручку','free-fall':'Под полем можно задать направление броска стрелкой'};
+ const help={pendulum:'Перетащи шар и отпусти его',hooke:'Потяни оранжевый груз вверх или вниз',optics:'Перетащи прибор. Поверни его за оранжевую ручку','free-fall':'Под полем можно задать направление броска стрелкой'};
  const tips={binoculars:'Веди пальцем по левой картинке, чтобы навести бинокль',telescope:'Наведи телескоп по левой картинке или двигай окуляр',microscope:'Перетащи препарат на левой картинке или двигай окуляр',camera:'Сдвинь сенсор на схеме',projector:'Передвигай слайд, линзу и экран на схеме',bench:'Сдвигай предмет, линзы и экран за вертикальные линии',mirror:'Передвигай предмет по горизонтали на схеме'};
  const hint=help[stand.id]||(stand.id==='imaging'?tips[s.p.mode]:stand.id==='tour'?$('tg-drag')?.textContent:'');
  $('touchGuide').hidden=!hint;$('touchGuide').textContent=hint||'';
@@ -346,6 +346,10 @@ async function ask(q,spoken=false,demo){
  const current=rev===revision;
  if(current&&answer.demo&&options(stand.id,s).includes(answer.demo))return present(answer.demo,q,thinking,controller.signal);
  if(current&&stand.prepare)answer.action=stand.prepare(q,s.p,answer.action);
+ if(current&&stand.id==='pendulum'&&/график/i.test(q)&&!/скрой|убери|выключи|не меняй|только объясни/i.test(q)){
+  const curve=/кинетич/i.test(q)?'kinetic':/потенциал/i.test(q)?'potential':/энерг/i.test(q)?'total':/скорост/i.test(q)?'velocity':/угл/i.test(q)?'angles':null;
+  if(curve)answer.action={...answer.action,graph:true,curve}
+ }
  const info=current?apply(answer.action):'';
  // A command can move the conversation to another screen during apply().
  if(!thinking.isConnected){
