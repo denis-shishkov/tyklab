@@ -1,7 +1,8 @@
 import {worlds} from '../physics.js';
 
-export const ranges={height:[1,30,1],vx:[0,20,.5],down:[0,12,.5],massA:[.1,10,.1],massB:[.1,10,.1]};
+export const ranges={height:[1,30,1],vx:[-20,20,.5],down:[-20,20,.5],massA:[.1,10,.1],massB:[.1,10,.1]};
 export const defaults=()=>({height:10,vx:8,down:0,massA:1,massB:1,world:'earth',air:false});
+export const bullet=()=>({...defaults(),bullet:true,height:2,vx:300,massA:.01,massB:.01});
 export const drag=.35; // linear resistance, kg/s
 export function validateFall(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('invalid fall settings');
@@ -33,6 +34,7 @@ export function flight(b,dt,{g,k}){
 export function remaining(b,p,i){
  const h=p.height-b.d,{g,k}=coefficients(p,i);
  if(h<=0||b.landed!==null)return 0;
+ if(!k&&b.vy<0)return (Math.sqrt(b.vy*b.vy+2*g*h)-b.vy)/g;
  if(!k)return 2*h/(Math.sqrt(b.vy*b.vy+2*g*h)+b.vy);
  let lo=0,hi=1;
  while(flight(b,hi,{g,k}).d<p.height)hi*=2;
@@ -64,7 +66,7 @@ export function adjust(s,patch){
   if(b.landed!==null)return b;
   const next={...b};
   if(i&&p.vx!==before.vx)next.vx=p.vx;
-  if(i&&p.down!==before.down)next.vy=Math.max(0,next.vy+p.down-before.down);
+  if(i&&p.down!==before.down)next.vy+=p.down-before.down;
   if(next.d>=p.height)return {...next,d:p.height,landed:s.t};
   return next;
  });

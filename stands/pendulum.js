@@ -2,6 +2,7 @@ import {motion,retune,record,example,worlds,clamp,rad} from '../physics.js';
 import {drawLab,plot} from '../renderer.js';
 import {local,fmt,describe} from '../assistant.js';
 
+const charts={angles:'Угол, °',velocity:'Скорость, м/с',kinetic:'Кинетическая, Дж',potential:'Потенциальная, Дж',total:'Полная, Дж'};
 export const pendulum={
  id:'pendulum',name:'Маятник',grades:[9,11],halls:[0,5],icon:'orbit',
  tagline:'Что задаёт ритм качелей?',tags:'период частота колебания силы длина масса нить угол луна энергия',
@@ -20,6 +21,8 @@ export const pendulum={
 <label>Масса груза <output id="outM"></output><input type="range" min="0.1" max="10" step=".1" id="M"></label>
 <label>Угол отклонения <output id="outA"></output><input type="range" id="A" min="-65" max="65" step="1"></label>
 </div>`;
+  $('graphTypes').innerHTML=Object.entries(charts).map(([k,v])=>'<button data-curve="'+k+'">'+v.split(',')[0]+'</button>').join('');
+  $('graphTypes').onclick=e=>{if(e.target.dataset.curve){s.curve=e.target.dataset.curve;refresh()}};
   $('choose').innerHTML='<button id="selA">А</button><button id="selB">Б</button>';
   $('hint').innerHTML='<i data-lucide="hand"></i> Потяни шар и отпусти';
   const update=(patch,held=-1)=>{
@@ -51,6 +54,8 @@ export const pendulum={
   host.onpointerup=host.onpointercancel=host.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;s.playing=true;refresh()}};
  },
  sync(s,$){
+  $('graphLabel').textContent=charts[s.curve||'angles'];
+  for(const b of $('graphTypes').children)b.setAttribute('aria-pressed',b.dataset.curve===(s.curve||'angles'));
   const P=s.p[s.active],two=s.p.length>1;
   for(const k of ['L','M','A']){
    $(k).value=P[k];$('out'+k).textContent=k==='L'?fmt(P.L)+' м':k==='M'?fmt(P.M,1)+' кг':P.A+'°'
@@ -73,8 +78,8 @@ export const pendulum={
  },
  paint(s,c,$){s.hits=drawLab(c,s);if(s.graph)plot($('chart'),s);
   if($('theory').open)s.m.forEach((m,i)=>{
-   const v=Math.abs(m.at(s.t).speed);
-   $('speed'+i).textContent='v = L · |ω| ≈ '+fmt(s.p[i].L)+' × '+fmt(v,3)+' ≈ '+fmt(s.p[i].L*v,2)+' м/с'
+   const v=Math.abs(m.at(s.t).speed),r=s.history.at(-1);
+   $('speed'+i).textContent='v = L · |ω| ≈ '+fmt(s.p[i].L)+' × '+fmt(v,3)+' ≈ '+fmt(s.p[i].L*v,2)+' м/с · Eₖ = mv²/2 = '+fmt(r.kinetic[i])+' Дж · Eₚ = mgL(1 − cos θ) = '+fmt(r.potential[i])+' Дж · E = '+fmt(r.total[i])+' Дж'
   })},
  snapshot(s){return {pendulums:s.p,selected:s.active,values:s.m.map((m,i)=>({period:s.p[i].A?m.T:null,...m.at(s.t)}))}},
  apply(s,a){

@@ -1,5 +1,6 @@
 export const laws={inertia:'I · Инерция',acceleration:'II · Ускорение',interaction:'III · Пара сил'};
-export const gravity={earth:9.81,moon:1.62,mars:3.71};
+import {worlds} from '../physics.js';
+export const gravity=Object.fromEntries(Object.entries(worlds).map(([k,v])=>[k,v[1]]));
 export const limits={mass:[.5,6],massB:[.5,6],thrust:[0,12],drag:[0,6],initial:[0,6],load:[0,2],stiffness:[20,100]};
 export function defaults(mode){
  if(mode==='spring')return {mode,stiffness:40,load:.4,world:'earth',damping:true};
@@ -7,10 +8,18 @@ export function defaults(mode){
 }
 export const impulseTime=.6;
 export const equilibrium=p=>p.load*gravity[p.world]/p.stiffness;
+// Camera stays fixed throughout the ten-second trial, including live edits.
+export function trackRange(p){
+ const m=p.compare||p.mode==='interaction'?Math.min(p.mass,p.massB):p.mass;
+ if(p.mode==='interaction')return Math.max(2,Math.ceil(p.thrust*impulseTime*(10-impulseTime/2)/m));
+ const a=(p.thrust-p.drag)/m,t=a<0?Math.min(10,-p.initial/a):10;
+ return Math.max(4,Math.ceil(p.initial*t+a*t*t/2))
+}
 export function restart(s){
  const p=s.p;
  Object.assign(s,{t:0,x:0,v:0,carts:[{x:0,v:p.initial||0},{x:0,v:p.initial||0}],samples:[],finished:false,playing:false});
  if(p.mode==='spring')s.x=equilibrium(p);
+ else s.trackRange=trackRange(p);
  record(s)
 }
 export function create(mode){
@@ -90,6 +99,6 @@ export function changeForce(s,action){
   }
  }else{
   if(p.mode==='interaction'){p.initial=p.drag=0;p.compare=true}
-  if(!s.t){s.carts.forEach(c=>c.v=p.initial);s.samples=[];record(s)}
+  if(!s.t){s.trackRange=trackRange(p);s.carts.forEach(c=>c.v=p.initial);s.samples=[];record(s)}
  }
 }

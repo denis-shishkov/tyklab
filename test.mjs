@@ -784,6 +784,31 @@ test('Переходы между стендами не дают ложных у
  assert.equal(soundEvents(cold,readSound('tour',m))[0].name,'drip')
 });
 
+import {relations,solve} from './stands/notebook.js';
+test('Расчётный лист доступен на каждом стенде. Проверяем прямую и обратную подстановку',()=>{
+ for(const d of experiments){
+  const s=({tour:()=>lab.create(tour.find(q=>q.mode===d.mode).n),imaging:()=>({p:base(d.mode)}),optics:()=>({scene:preset(d.mode)}),pendulum:()=>pendulum.create(true),'free-fall':fall.create,feather:feather.create,newton:()=>experiment(d.mode),hooke:()=>experiment('spring')})[d.stand]();
+  const rows=relations(d.stand,s);assert(rows.length,d.path);
+  for(const r of rows){
+   const vars=Object.fromEntries(Object.entries(r.fields).map(([k,v])=>[k,v[1]]));
+   const a=solve(r,r.lhs,vars).answer;
+   assert(Number.isFinite(a),r.display);
+   if(a===0||Object.entries(vars).some(([k,v])=>k!==r.lhs&&v===0))continue;
+   for(const k of Object.keys(vars))if(k!==r.lhs)assert.ok(Math.abs(solve(r,k,{...vars,[r.lhs]:a}).answer-vars[k])<1e-6,r.display+' '+k)
+  }
+ }
+});
+test('Верхний бросок, пули и гравитация. Энергия маятника сохраняется',()=>{
+ for(const world of ['saturn','jupiter']){
+  const state=pendulum.create(true);pendulum.apply(state,{pendulums:[{...p,world}]});
+  const first=state.history.at(-1).total[0];pendulum.tick(state,.31);
+  assert(Math.abs(state.history.at(-1).total[0]-first)<.001);
+  assert(state.m[0].g>9.81);
+  const x=launch({...defaults(),vx:-10,down:-10,world});step(x,.25);assert(x.balls[1].d<0&&x.balls[1].x<0);
+  step(x,10);assert(x.balls[1].landed>x.balls[0].landed)
+ }
+ const y=launch({...defaults(),vx:300});step(y,5);assert.equal(y.balls[0].landed,y.balls[1].landed)
+});
 import {pronounce} from './voice.js';
 import {options,labels,identify,demonstrate} from './stands/demonstrations.js';
 test('Голосовой показ требует явного запроса и учитывает стенд',()=>{

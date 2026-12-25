@@ -29,7 +29,7 @@ function ui(s,$){
  (pair?'':slider('drag','Трение',.5)+slider('initial','Скорость на старте',.5));
  const [question,answers]=tasks[mode];
  $('controls').innerHTML='<p class="forcePrinciple">'+principles[mode]+'</p><div class="imgParams">'+settings+'</div><div class="imgGroup">'+
- (spring?button('earth','Земля')+button('moon','Луна')+button('mars','Марс')+button('damping','Затухание')+button('clear','Стереть точки'):pair?'':button('compare','Две тележки'))+'</div>'+
+ (spring?button('earth','Земля')+button('moon','Луна')+button('mars','Марс')+button('saturn','Сатурн')+button('jupiter','Юпитер')+button('damping','Затухание')+button('clear','Стереть точки'):pair?'':button('compare','Две тележки'))+'</div>'+
  '<section class="forceTask"><strong>Проверь себя</strong><p>'+question+'</p><div class="imgGroup">'+answers.map((a,i)=>button('guess'+i,a)).join('')+'</div><p id="forceFeedback" aria-live="polite"></p></section>'+
  '<a class="imLink" href="'+(spring?'/mechanics/newton/':'/mechanics/hooke/')+'">'+(spring?'К законам Ньютона':'К закону Гука')+' ↗</a>';
  s.lastMode=mode
@@ -64,8 +64,9 @@ function calculate(s){
 function paint(s,c,$){
  const p=s.p,m=values(s),spring=p.mode==='spring';
  drawForce(s,c);
+ const stable=v=>v.toFixed(2).replace('.',',');
  const out=spring?['x = '+fmt(s.x*100,2)+' см','Fупр = '+fmt(m.elastic,2)+' Н','mg = '+fmt(m.mg,2)+' Н']:
- m.slice(0,p.compare||p.mode==='interaction'?2:1).map((v,i)=>(i?'Б':'А')+' · '+fmt(v.v)+' м/с · '+fmt(v.a)+' м/с²');
+ m.slice(0,p.compare||p.mode==='interaction'?2:1).map((v,i)=>(i?'Б':'А')+' · '+stable(v.v)+' м/с · '+stable(v.a)+' м/с²');
  $('forceData').innerHTML=out.map(t=>'<span>'+t+'</span>').join('');
  $('editorDock').querySelector('[data-op=play]').textContent=s.playing?'Пауза':s.finished?'Повторить':'Пуск';
  $('editorDock').querySelector('[data-op=rate]').textContent=fmt(s.rate)+'×';

@@ -16,7 +16,13 @@ export function readSound(id,s){
  const p=s.p||{},n=s.n;
  const q={key:id+':'+(n||p.mode||s.mode||''),t:s.t||0,run:!!s.playing,rate:s.rate||1};
  const speed=v=>Math.min(1,Math.abs(v)/4);
- if(id==='tour'){
+ if(id==='volume'){
+  q.key+=':'+s.index;
+  if(s.index===0)q.bobs=[s.x];
+  if(s.index===1){q.roll=speed(Math.max(Math.abs(s.v),Math.abs(s.z)));q.hit=s.hit!==null;q.energy=p.u*Math.sqrt(p.m);q.elastic=p.e*2}
+  if(s.index===3){q.spring=s.v;q.weight=p.m;q.pitch=Math.min(2,Math.sqrt(p.k/p.m)/10)}
+  if(s.index===4)q.roll=speed(s.v)
+ }else if(id==='tour'){
   switch(n){
    case 8:q.slide=speed(s.v);q.surface=p.floor;break;
    case 9:q.roll=speed(Math.max(s.v,s.w));break;

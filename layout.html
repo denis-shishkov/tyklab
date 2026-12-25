@@ -38,7 +38,8 @@
 <div class="crumbs"><a href="/"><i data-lucide="arrow-left"></i> Музей</a> / <a id="mechanics" href="/mechanics/">Механика</a> / <span id="labTitle"></span> <button class="save square" aria-label="В избранное"><i data-lucide="bookmark"></i></button></div>
 <div class="workspace">
 <div class="left">
-<section class="instrument">
+<section id="gallery" hidden></section>
+<section class="instrument"><div id="touchGuide" hidden></div>
 <div id="narration" hidden><span class="avatar"></span><div><b id="cue"></b><div id="caption"></div></div><button id="endDemo" aria-label="Остановить показ" title="Остановить показ"><i data-lucide="square"></i></button></div>
 <div id="editorHead"></div>
 <div class="view" id="view"><div class="land"></div><div class="veil"></div><div class="swing" id="labStage" role="img"></div>
@@ -51,14 +52,15 @@
 <button id="rate" title="Скорость времени">1×</button><span class="grow"></span>
 <button class="layer" id="force"><i data-lucide="move-up-right"></i> Силы</button><button class="layer" id="graph"><i data-lucide="chart-spline"></i> График</button><button class="layer" id="extra"></button>
 </div>
-<div id="plot" hidden><div class="plotTitle"><span id="graphLabel"></span> <span>Время, с</span></div><canvas id="chart"></canvas></div>
+<div id="plot" hidden><div class="plotTitle"><span id="graphLabel"></span> <span>Время, с</span></div><div id="graphTypes" class="labOptions" hidden></div><canvas id="chart"></canvas></div>
 </section>
 <div id="result" hidden></div>
 <section class="settings">
 <div class="row"><h3 id="settingsTitle">Условия опыта</h3><div id="choose"></div><button id="reset" class="reset">Сбросить</button></div>
 <div id="controls"></div>
-<div class="planets"><span>Гравитация</span><button id="earth" class="world"><i data-lucide="earth"></i> Земля</button><button id="moon" class="world"><i data-lucide="moon"></i> Луна</button><button id="mars" class="world"><i data-lucide="orbit"></i> Марс</button><span id="gravity"></span></div>
+<div class="planets"><span>Гравитация</span><button id="earth" class="world"><i data-lucide="earth"></i> Земля</button><button id="moon" class="world"><i data-lucide="moon"></i> Луна</button><button id="mars" class="world"><i data-lucide="orbit"></i> Марс</button><button id="saturn" class="world">Сатурн</button><button id="jupiter" class="world">Юпитер</button><span id="gravity"></span></div>
 </section>
+<details id="worksheet"></details>
 <details id="theory"><summary>Формулы и расчёты <i data-lucide="chevron-down"></i></summary><div id="equations" class="explain"></div></details>
 </div>
 <aside id="assistant">

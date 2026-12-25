@@ -196,6 +196,7 @@ function sync(s){
  }
  const hint={15:'Потяни груз в сторону и отпусти.',16:'Потяни левый груз и отпусти.',39:'Коснись пустых гнёзд, ключа и контактов 1, 2, 3.',40:'Коснись схемы, чтобы снять или вернуть лампу Б.',57:'Веди ладонь по экрану или коснись прожектора.',93:'Сдвинь палец от края к центру бутылки.',101:'Потяни край вверх или вниз и отпусти.',103:'Веди микрофон вдоль оси. При прослушивании слышен сигнал в этой точке. В минимуме он может исчезнуть.'};
  $('tg-drag').textContent=s.view3?'Поверни установку пальцем. Для измерений вернись к схеме.':hint[s.n]||'';
+ $('touchGuide').textContent=$('tg-drag').textContent;$('touchGuide').hidden=!$('tg-drag').textContent||locked(s);
  $('labStage').style.pointerEvents='auto';$('labStage').style.touchAction=s.view3||hint[s.n]?'none':'pan-y';
  $('labStage').setAttribute('aria-label',d.name+'. '+d.text);
  $('tg-note').textContent=s.no3?'WebGL 2 недоступен. Открыта схема.':s.note||'';

@@ -2,7 +2,7 @@ import {validateForce} from './force-model.js';
 import {explanationOnly} from '../assistant.js';
 const rules={
  newton:'Тележки. action.mechanics.mode: inertia — первый закон, acceleration — второй, interaction — третий. mass и massB от 0.5 до 6 кг. thrust — тяга 0–12 Н, drag — трение 0–6 Н, initial — начальная скорость 0–6 м/с, compare — сравнение двух масс при равной тяге. Трение не разворачивает тележку назад. В третьем законе тяга задаёт модуль взаимных сил двух тележек в течение первых 0,6 с, затем движение по инерции без трения. Силы приложены к разным телам. Для смены initial нужен restart:true, если опыт уже начат. Для показа отталкивания запусти заново.',
- hooke:'Вертикальная пружина. action.mechanics: load — масса груза 0–2 кг, stiffness — жёсткость 20–100 Н/м, world — earth, moon, mars, damping — затухание, settle:true — установить равновесие, stretch:true — оттянуть ещё на 10 см и отпустить, mark:true — установить равновесие и отметить точку графика. Положительное направление вниз. Fупр = −kx. Равенство модулей kx и mg только в равновесии или при прохождении этой точки. На графике модули. Не подменяй текущую деформацию равновесной.'
+ hooke:'Вертикальная пружина. action.mechanics: load — масса груза 0–2 кг, stiffness — жёсткость 20–100 Н/м, world — earth, moon, mars, saturn, jupiter, damping — затухание, settle:true — установить равновесие, stretch:true — оттянуть ещё на 10 см и отпустить, mark:true — установить равновесие и отметить точку графика. Положительное направление вниз. Fупр = −kx. Равенство модулей kx и mg только в равновесии или при прохождении этой точки. На графике модули. Не подменяй текущую деформацию равновесной.'
 };
 export function forceAgent(kind){
  return {editor:true,rules:rules[kind]+' Настройки внутри action.mechanics. На верхнем уровне action доступны playing, restart, theory, reset (логические), rate (0.25, 0.5, 1, 2). При просьбе показать опыт запусти его. Не переключай стенд. Объясняй сначала словами, затем с единицами. Измерения до действия, новые числа добавит стенд.',
@@ -44,6 +44,8 @@ export function localForce(q,s){
   if(/колеб|оттяни/.test(t))op.stretch=true;
   if(/лун/.test(t))op.world='moon';
   if(/земл/.test(t))op.world='earth';
+  if(/сатурн/.test(t))op.world='saturn';
+  if(/юпитер/.test(t))op.world='jupiter';
   if(/марс/.test(t))op.world='mars';
   if(/отмет/.test(t))op.mark=true;
   if(/равновес/.test(t))op.settle=true

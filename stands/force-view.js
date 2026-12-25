@@ -6,7 +6,7 @@ function pen(g){
   g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.stroke();g.setLineDash([])
  }
  function text(t,x,y,col=white,size=12,align='center'){
-  g.font='700 '+size+'px Manrope,sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(t,x,y)
+  g.font='700 '+size+(/\d/.test(t)?'px monospace':'px Manrope,sans-serif');g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(t,x,y)
  }
  function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function dot(x,y,r,col){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=col;g.fill()}
@@ -34,7 +34,7 @@ function cart(g,x,y,wheel,m,col,name){
 function graph(g,s,w,h,two){
  const {line,text,dot}=pen(g),base=h-24,top=h*.7,L=39,R=w-19;
  const peak=Math.max(1,...s.samples.flatMap(a=>two?[Math.abs(a[1]),Math.abs(a[2])]:[Math.abs(a[1])]));
- const range=2**Math.ceil(Math.log2(peak));
+ const range=2**Math.ceil(Math.log2(Math.max(peak,s.trackRange/(s.p.mode==='interaction'?9:5))));
  const pair=s.p.mode==='interaction';
  const zero=pair?(top+base)/2:base;
  const X=t=>L+(R-L)*t/10,Y=v=>zero-(zero-top)*v/range;
@@ -53,12 +53,11 @@ function graph(g,s,w,h,two){
 function newton(g,s,w,h){
  const {line,text,box,arrow}=pen(g),p=s.p,pair=p.mode==='interaction',two=pair||p.compare;
  const a=s.carts[0],b=s.carts[1],edge=Math.min(105,w*.247),W=w-edge*2;
- // Expand the visible interval continuously. Keep some forward movement
- // on screen as the track grows, with a fixed origin and labelled ticks.
- const extent=pair?Math.max(Math.abs(a.x),b.x):Math.max(a.x,two?b.x:0);
- const range=extent+(pair?2:6);
- const scale=pair?(W/2-34)/range:W/range;
- const at=i=>(pair?w/2+(i?34:-34):edge)+s.carts[i].x*scale;
+ const range=s.trackRange,scale=pair?Math.max(28,(w-150)/2)/range:W/range;
+ // A live increase of thrust can exceed the planned track. Continue on
+ // numbered sections of the same size, with a separate ruler per lane.
+ const section=i=>Math.max(0,Math.ceil(Math.abs(s.carts[i].x)/range)-1);
+ const at=i=>(pair?w/2+(i?34:-34):edge)+(s.carts[i].x-(i||!pair?1:-1)*range*section(i))*scale;
  const steps=[.5,1,2,5,10,20,50,100,200,500];
  const step=steps.find(n=>n*scale>=30)||500;
  const spacing=step*Math.max(1,Math.ceil(24/(step*scale)));
@@ -69,7 +68,7 @@ function newton(g,s,w,h){
   box(12,y,w-24,7,3,'#374f6f');line(14,y,w-14,y,'#8ca7c5',2);
   if(!pair)for(let k=0;k*spacing<=range+.0001;k++){
    const x=edge+k*spacing*scale;
-   line(x,y+3,x,y+11,muted);text(fmt(k*spacing,1),x,y+20,muted,10)
+   line(x,y+3,x,y+11,muted);text(fmt(section(i)*range+k*spacing,1),x,y+20,muted,10)
   }
   if(!pair)text('м',w-23,y+18,muted,11)
  }
@@ -92,13 +91,13 @@ function newton(g,s,w,h){
    arrow(x,y-92,u,y-92,green);text('v = '+fmt(c.v,1)+' м/с',(u+x)/2,y-108,green,12)
   }
   if(pair){
-   text(name+'   '+fmt(c.x,2)+' м',x,y+22,col,11);
+   text(name+'   '+c.x.toFixed(2).replace('.',',')+' м',x,y+22,col,11);
    const from=w/2+(i?34:-34);line(from,y+4,from,y+12,muted)
   }
  }
  if(pair){
   const u=w/2-33,v=w/2+33;
-  line(u,h*.4+40,v,h*.4+40,muted,1,[3,4]);text('Старт',w/2,h*.4+45,muted,10)
+  line(u,h*.4+40,v,h*.4+40,muted,1,[3,4]);text(section(0)||section(1)?'Участок '+range+' м':'Старт',w/2,h*.4+45,muted,10)
  }
  graph(g,s,w,h,two)
 }

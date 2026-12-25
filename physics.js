@@ -1,4 +1,4 @@
-export const worlds={earth:['Земля',9.81],moon:['Луна',1.62],mars:['Марс',3.71]};
+export const worlds={earth:['Земля',9.81],moon:['Луна',1.62],mars:['Марс',3.71],saturn:['Сатурн',10.44],jupiter:['Юпитер',24.79]};
 export const example=()=>({L:1,M:1,A:30,world:'earth'});
 export const rad=Math.PI/180;
 export function motion(p,offset=0){
@@ -47,11 +47,17 @@ export function retune(s,params,held=-1){
   return phase===0&&s.t===0?model:motion(p,phase*model.T-s.t);
  });
  s.p=next;s.m=models;s.active=Math.min(s.active,next.length-1);
- if(next.length===1)for(const r of s.history)r.angles.length=1;
+ if(next.length===1)for(const r of s.history)for(const k of ['angles','velocity','kinetic','potential','total'])r[k].length=1;
  record(s);
 }
 export function record(s){
- const point={t:s.t,angles:s.m.map(m=>m.at(s.t).angle/rad)};
+ const point={t:s.t,angles:[],velocity:[],kinetic:[],potential:[],total:[]};
+ s.m.forEach((m,i)=>{
+  const {angle,speed}=m.at(s.t),{M,L}=s.p[i],v=Math.abs(speed*L);
+  const K=M*v*v/2,U=M*m.g*L*(1-Math.cos(angle));
+  point.angles.push(angle/rad);point.velocity.push(v);
+  point.kinetic.push(K);point.potential.push(U);point.total.push(K+U)
+ });
  const h=s.history;
  if(h.at(-1)?.t===s.t||h.length>1&&s.t-h.at(-2).t<.012)h.pop();
  h.push(point);

@@ -1,3 +1,5 @@
+import {gallery} from './stands/gallery.js';
+import {worksheet} from './stands/worksheet.js';
 import {installVoice} from './voice.js';
 import {options,labels,identify,demonstrate} from './stands/demonstrations.js';
 import {installSound} from './sound.js';
@@ -16,6 +18,7 @@ const sound=installSound();
 const catalog=museum($,icons),sessions=new Map();
 const hero=stage($('heroStage')),lab=stage($('labStage'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let disposeGallery=()=>{};
 let page='home',stand,s,revision=0;
 function refresh(manual=true){
  if(manual){
@@ -57,7 +60,7 @@ function mount(){
  $('editorDock').replaceChildren();$('editorHead').replaceChildren();$('plot').hidden=true;
  $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
  if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
- $('extra').dataset.action=stand.extra?.[0]||'';$('graphLabel').textContent=stand.label||'';
+ $('extra').dataset.action=stand.extra?.[0]||'';$('graphLabel').textContent=stand.label||'';$('graphTypes').hidden=stand.id!=='pendulum';
  stand.bind(s,{$,refresh,paint,feedback:sound.feedback});catalog.stars();resetChat();refresh()
 }
 $('play').onclick=()=>{if(stand.editor)return;if(s.finished)stand.restart(s);s.playing=!s.playing;refresh()};
@@ -128,6 +131,7 @@ function trackScreen(){
  if(visits.size>80)visits.delete(visits.keys().next().value)
 }
 function route(){
+ disposeGallery();
  interrupt();sound.leave();
  turn++;controller?.abort();
  if(inst.classList.contains('full'))inst.classList.remove('full');
@@ -193,7 +197,12 @@ function quick(next=false){
  $('quick').replaceChildren();for(const t of texts){const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);$('quick').append(b)}
 }
 function resetChat(history=[]){
- interrupt();voice.remember('');mountVoice();
+ interrupt();voice.remember('');mountVoice();worksheet(stand,s);
+ disposeGallery();disposeGallery=gallery(stand.id==='imaging'?s.p.mode:'',$('gallery'));
+ const help={pendulum:'Потяни шар за груз и отпусти',hooke:'Потяни оранжевый груз вверх или вниз',optics:'Перетащи прибор. Поверни его за оранжевую ручку','free-fall':'Под полем можно задать направление броска стрелкой'};
+ const tips={binoculars:'Веди пальцем по левой картинке, чтобы навести бинокль',telescope:'Наведи телескоп по левой картинке или двигай окуляр',microscope:'Перетащи препарат на левой картинке или двигай окуляр',camera:'Сдвинь сенсор на схеме',projector:'Передвигай слайд, линзу и экран на схеме',bench:'Сдвигай предмет, линзы и экран за вертикальные линии',mirror:'Передвигай предмет по горизонтали на схеме'};
+ const hint=help[stand.id]||(stand.id==='imaging'?tips[s.p.mode]:stand.id==='tour'?$('tg-drag')?.textContent:'');
+ $('touchGuide').hidden=!hint;$('touchGuide').textContent=hint||'';
  turn++;controller?.abort();$('messages').replaceChildren();$('ask').querySelector('button').disabled=false;
  activeGuide=stand.guide?.(s)??stand;
  $('question').placeholder=activeGuide.prompt;

@@ -17,7 +17,7 @@ export function installSound(){
  const Audio=window.AudioContext||window.webkitAudioContext;
  const canPlay=!!document.createElement('audio').canPlayType?.('audio/wav');
  const native=!Audio&&canPlay?nativePlayer({tap,clack,splash},prefs,unavailable):null;
- const panel=$('soundPanel'),buttons=[$('soundMute'),$('stageMute')];
+ const panel=$('soundPanel'),buttons=[$('soundMute'),$('stageMute')].filter(Boolean),dialog=$('dialog')||$('modal');
  let duck=1,ctx,buses,noise,bed,mic,timeout,previous,ready=false,failed=!Audio&&!native;
  const buffers={},playing=new Set(),recent=new Map();
  function enabled(bus){return !failed&&!prefs.muted&&prefs[bus]>0&&!document.hidden}
@@ -192,7 +192,7 @@ export function installSound(){
   if(failed){micLabel();return}
   const q=readSound(id,s);
   if(previous&&q.key!==previous.key)leave();
-  if(!document.hidden&&!$('dialog').open){
+  if(!document.hidden&&!dialog.open){
    if(ready&&enabled('lab'))for(const e of soundEvents(previous,q))effect('lab',e.name,e.gain,e.speed,e.pan);
    texture(q);
    if(native&&mic&&q.tone)mic.change(q);
@@ -279,7 +279,18 @@ export function installSound(){
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else micLabel()});
  window.addEventListener('pagehide',hush);
- new MutationObserver(()=>{if($('dialog').open)hush()}).observe($('dialog'),{attributes:true,attributeFilter:['open']});
+ new MutationObserver(()=>{if(dialog.open)hush()}).observe(dialog,{attributes:true,attributeFilter:['open']});
  update();
- return {leave,feedback,muted:()=>prefs.muted||(!prefs.ui&&!prefs.lab),duck(factor){duck=factor;if(duck<1)stopMic();update()},updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
+ function restore(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(key));
+   if(saved&&typeof saved.muted==='boolean'){
+    prefs.muted=saved.muted;
+    for(const k of ['ui','lab'])if(Number.isFinite(saved[k]))prefs[k]=bounded(saved[k],0,100);
+    update()
+   }
+  }catch{}
+ }
+ window.addEventListener('storage',e=>{if(e.key===key)restore()});
+ return {leave,restore,feedback,muted:()=>prefs.muted||(!prefs.ui&&!prefs.lab),duck(factor){duck=factor;if(duck<1)stopMic();update()},updateScene(id,s){try{updateScene(id,s)}catch{unavailable()}},reply(){effect('ui','reply')}}
 }

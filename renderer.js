@@ -124,12 +124,14 @@ export function drawLab(c,s){
 }
 export function plot(c,s){
  const [g,w,h]=fit(c);if(!w)return;
- const maxA=Math.ceil(Math.max(10,...s.history.flatMap(r=>r.angles.map(Math.abs)))),start=Math.max(0,s.t-10),X=t=>36+(w-47)*(t-start)/10,Y=a=>(h-13)/2-(h-42)*a/2/maxA;
- for(const a of [-maxA,0,maxA]){line(g,36,Y(a),w-10,Y(a),'#35445e');text(g,a+'°',29,Y(a)+4,'#adbfdc',11,'right')}
+ const key=s.curve||'angles',angle=key==='angles';
+ const peak=Math.max(angle?10:.001,...s.history.flatMap(r=>r[key].map(Math.abs)));
+ const maxA=Number((peak*1.04).toPrecision(2)),start=Math.max(0,s.t-10),X=t=>36+(w-47)*(t-start)/10,Y=a=>h-24-(h-42)*(a/maxA+(angle?1:0))/(angle?2:1);
+ for(const a of (angle?[-maxA,0,maxA]:[0,maxA/2,maxA])){line(g,36,Y(a),w-10,Y(a),'#35445e');text(g,String(+a.toPrecision(3)).replace('.',',')+(angle?'°':''),33,Y(a)+4,'#adbfdc',11,'right')}
  for(let t=Math.ceil(start/2)*2;t<=start+10;t+=2)text(g,''+t,X(t),h-3,'#b3c6e2',11);
  s.m.forEach((m,i)=>{
-  g.beginPath();for(const r of s.history)if(r.angles[i]!=null)g.lineTo(X(r.t),Y(r.angles[i]));
-  g.lineWidth=i?2:2.5;g.strokeStyle=i?sky:brass;g.setLineDash(i?[6,4]:[]);g.stroke();g.setLineDash([]);circle(g,X(s.t),Y(m.at(s.t).angle/rad),3.7,g.strokeStyle);
+  g.beginPath();for(const r of s.history)if(r[key][i]!=null)g.lineTo(X(r.t),Y(r[key][i]));
+  g.lineWidth=i?2:2.5;g.strokeStyle=i?sky:brass;g.setLineDash(i?[6,4]:[]);g.stroke();g.setLineDash([]);circle(g,X(s.t),Y(s.history.at(-1)[key][i]),3.7,g.strokeStyle);
  })
 }
 export {fit,ball,line,text,circle,arrow,sky,brass};

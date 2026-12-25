@@ -50,21 +50,25 @@ export function hero(c,time){
 export function drawFall(c,s){
  const [g,w,h]=fit(c);if(!w||!h)return;
  const small=w<500,r=small?12:18,top=Math.min(h*.36,small?91:101);
- const base=Math.max(top+10,h-48-r),left=small?52:80,origin=left+Math.min(w*.18,114);
+ const base=Math.max(top+10,h-48-r),left=small?52:80,margin=left+Math.min(w*.16,95);
  const p=s.pending?s.last.p:s.p,balls=s.balls;
  const end=balls[1].landed===null?remaining(balls[1],p,1):0;
  // Avoid contracting the x axis while slowing a ball in mid-air.
  const reach=flight(balls[1],end,coefficients(p,1)).x;
- const maxX=Math.max(s.t?s.extent||0:0,16,Math.ceil(reach/8)*8);
- s.extent=maxX;
- const X=(x,i)=>i?origin+x*(w-origin-r-28)/maxX:left;
- const Y=d=>top+d*(base-top)/p.height;
+ const lo=Math.min(0,...s.history.map(r=>r.balls[1].x),reach),hi=Math.max(0,...s.history.map(r=>r.balls[1].x),reach);
+ const maxX=Math.max(16,Math.ceil((hi-lo)/8)*8);
+ const minX=lo<0?hi-maxX:0;
+ const X=(x,i)=>i?margin+(x-minX)*(w-margin-r-28)/maxX:left;
+ const {g:gravity,k}=coefficients(p,1),b=balls[1];
+ const peak=b.vy>=0?0:k?Math.log1p(-k*b.vy/gravity)/k:-b.vy/gravity;
+ const minD=Math.min(0,flight(b,peak,{g:gravity,k}).d,...s.history.map(r=>r.balls[1].d));
+ const Y=d=>top+(d-minD)*(base-top)/(p.height-minD);
  const ground=base+r;
  for(let j=0;j<=10;j++){
-  const y=Y(p.height*j/10);
+  const y=Y(minD+(p.height-minD)*j/10);
   line(g,left-15,y,w-18,y,'#b4d7ff1c',1,[3,6]);
   line(g,left-20,y,left-14,y,'#b4d7ff99');
-  if(j===0||j===5||j===10)text(g,String(p.height*(1-j/10)).replace('.',','),left-23,y+4,'#c5d5ed',11,'right')
+  if(j===0||j===5||j===10)text(g,String(+((p.height-minD)*(1-j/10)).toFixed(1)).replace('.',','),left-23,y+4,'#c5d5ed',11,'right')
  }
  text(g,'м',left-22,top-18,'#b8cfe9',11,'right');
  line(g,left-14,top,left-14,base,'#c5d5ed77');
@@ -100,34 +104,38 @@ export function drawFall(c,s){
   line(g,left,yOf(balls[0]),X(balls[1].x,1),yOf(balls[0]),'#ffffff80',1,[4,5]);
  balls.forEach((b,i)=>{
   const x=X(b.x,i),y=yOf(b),col=colors[i];
-  shadow(g,x,ground,r*2.7,col);ball(g,x,y,r,0,i,true);
+  shadow(g,x,ground,r*2.7,col);
+  if(p.bullet){
+   g.save();g.translate(x,y);g.rotate(i?Math.atan2(b.vy,b.vx):Math.PI/2);
+   g.fillStyle=col;g.beginPath();g.moveTo(-r,-r*.45);g.quadraticCurveTo(r,-r*.53,r,0);g.quadraticCurveTo(r,r*.53,-r,r*.45);g.fill();line(g,-r*.65,-r*.38,-r*.65,r*.38,'#654830',2);g.restore()
+  }else ball(g,x,y,r,0,i,true);
   text(g,i?'Б':'А',x,y-r-7,col,13);
   if(s.force&&b.landed===null){
    const f=Math.min(60,base-y+r-2);
    if(f>8)arrow(g,x,y,0,f,'#ffc272','mg');
    const {k,g:gravity}=coefficients(p,i);
    if(k&&Math.hypot(b.vx,b.vy)>.1){
-    const scale=Math.min(55*k/gravity,Math.max(0,x-20)/(b.vx||1),Math.max(0,y-54)/(b.vy||1));
+    const scale=Math.min(55*k/gravity,(b.vx>0?x-20:w-20-x)/(Math.abs(b.vx)||1),(b.vy>0?y-54:base-y)/(Math.abs(b.vy)||1));
     arrow(g,x,y,-b.vx*scale,-b.vy*scale,sky,'Fс')
    }
   }
  });
  for(let mark=0;mark<=4;mark++){
-  const m=mark*maxX/4,x=X(m,1);
+  const m=minX+mark*maxX/4,x=X(m,1);
   line(g,x,ground,x,ground+5,'#c6def188');
-  text(g,m+(mark===4?' м':''),x,ground+16,'#c5d5ed',10)
+  text(g,+m.toFixed(1)+(mark===4?' м':''),x,ground+16,'#c5d5ed',10)
  }
  const dx=balls[1].x;
  text(g,'Б по горизонтали  ·  '+fmt(dx)+' м',w*.5,h-8,sky,12);
- if(showPreview&&p.vx>0)arrow(g,origin+r+4,top,Math.min(w*.21,24+5*p.vx),0,sky,String(p.vx).replace('.',',')+' м/с');
+ if(showPreview&&p.bullet)arrow(g,X(0,1)+r+3,top,Math.min(95,w*.22),0,sky,'300 м/с');
 }
 export function fallGraph(c,s){
  const [g,w,h]=fit(c);if(!w)return;
- const height=Math.max(s.history.at(-1).height,...s.history.map(r=>r.height));
+ const height=Math.max(s.history.at(-1).height,...s.history.map(r=>r.height-Math.min(0,r.balls[1].d)));
  const end=Math.max(2,Math.ceil(s.t*2)/2),X=t=>36+(w-52)*t/end,Y=y=>h-22-y*(h-35)/height;
  for(const v of [0,height/2,height]){
   line(g,36,Y(v),w-14,Y(v),'#35445e');
-  text(g,String(v).replace('.',','),29,Y(v)+4,'#c9daf1',11,'right')
+  text(g,String(+v.toFixed(1)).replace('.',','),29,Y(v)+4,'#c9daf1',11,'right')
  }
  for(let j=0;j<=4;j++)text(g,fmt(end*j/4),X(end*j/4),h-4,'#bdcde8',11);
  for(let i=0;i<2;i++){
