@@ -1,4 +1,5 @@
 // Shared by the HTTP renderer, the museum catalogue and the history router.
+import {tour,pilot} from './tour-data.js';
 export const origin='https://tyklab.ru';
 export const halls=[
  ['Механика','Движение и силы','Как падают тела и почему раскачивается маятник? Выбери опыт и попробуй изменить одно условие.',''],
@@ -19,6 +20,7 @@ const experience=(id,stand,mode,path,name,desc,text,tags='')=>({
  id,stand,mode,path:'/'+path+'/',name,desc,text,tags,hall:stand==='imaging'||stand==='optics'?2:0
 });
 export const experiments=[
+ ...tour,
  ...[
   ['inertia','newton','Первый закон Ньютона','Инерция и торможение','Толкни тележку и убери силу. Сравни движение на гладкой дорожке и на дорожке с трением.'],
   ['acceleration','newton/acceleration','Второй закон Ньютона','Как связаны сила, масса и ускорение?','Измени тягу и массу тележки. Проверь, как равнодействующая сил влияет на ускорение и как меняется наклон графика скорости.'],
@@ -47,7 +49,7 @@ export const experiments=[
 export const home={id:'home',name:'ТыкЛаб — интерактивный музей физики',path:'/',desc:'Опыты по школьной физике онлайн. Собери бинокль, настрой очки, запусти маятник или исследуй свет вместе с Вектором.'};
 export const savedPage={id:'saved',name:'Избранное',path:'/saved/',desc:'Твои сохранённые опыты в ТыкЛаб.'};
 export const about={id:'about',name:'О музее',path:'/about/',desc:'Как исследовать школьную физику в ТыкЛаб и задавать вопросы Вектору.'};
-export const pages=[home,about,...rooms,...experiments,savedPage];
+export const pages=[home,about,pilot,...rooms,...experiments,savedPage];
 export const byPath=new Map(pages.map(d=>[d.path,d]));
 export const byId=new Map(pages.map(d=>[d.id,d]));
 export const screen=(stand,mode)=>experiments.find(d=>d.stand===stand&&d.mode===mode);
@@ -65,6 +67,7 @@ export function illustration(i){
 }
 
 export function reading(d){
+ if(d===pilot)return '<h1>'+pilot.name+'</h1><p>'+pilot.desc+'</p><div class="pageLinks">'+tour.map(x=>'<a href="'+x.path+'">'+x.name+'</a>').join('')+'</div>';
  if(d===about)return '<div class="crumbs"><a href="/">← Музей</a> / О музее</div><h1>ТыкЛаб</h1><p>Интерактивный музей школьной физики. Здесь можно трогать всё. Сделай прогноз, измени одно условие и проверь, что получилось.</p><h2>С чего начать</h2><p>Загляни внутрь бинокля или сравни падение двух шаров. Вектор может объяснить происходящее и сам поменять настройки опыта. Избранные стенды сохраняются в этом браузере.</p><div class="pageLinks"><a href="/optics/binoculars/">Бинокль</a><a href="/mechanics/free-fall/">Кто упадёт первым?</a></div>';
  if(d===savedPage)return '';
  const links=items=>'<div class="pageLinks">'+items.map(x=>'<a href="'+x.path+'">'+x.name+'</a>').join('')+'</div>';

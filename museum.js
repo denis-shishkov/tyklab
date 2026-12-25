@@ -5,11 +5,12 @@ import {feather} from './stands/feather.js';
 import {fall} from './stands/fall.js';
 import {pendulum} from './stands/pendulum.js';
 
-export const stands=[newton,hooke,imaging,optics,fall,feather,pendulum];
+import {tourStand} from './stands/tour.js';
+export const stands=[tourStand,newton,hooke,imaging,optics,fall,feather,pendulum];
 import {rooms,halls,experiments,illustration} from './stands/pages.js';
 const entries=experiments.map(d=>{
  const stand=stands.find(item=>item.id===d.stand);
- return {...d,grades:stand.grades,icon:stand.icon,tagline:d.desc,halls:stand.halls,tags:d.tags+' '+d.text+' '+(stand.editor?'':stand.tags)}
+ return {...d,grades:d.grade?[d.grade]:stand.grades,icon:stand.icon,tagline:d.desc,halls:d.stand==='tour'?[d.hall]:stand.halls,tags:d.tags+' '+d.text+' '+(stand.editor?'':stand.tags)}
 });
 export function museum($,icons){
  function modal(html){
@@ -18,7 +19,7 @@ export function museum($,icons){
  }
  const saved=new Set(entries.filter(s=>{try{return localStorage.getItem('saved:'+s.id)==='yes'||s.id==='projector'&&localStorage.getItem('saved:imaging')==='yes'||s.id===pendulum.id&&localStorage.getItem('tyklabStar')==='yes'}catch{return false}}).map(s=>s.id));
  function cards(items){
-  return items.map(d=>`<article class="entry"><a href="${d.path}"><span class="badge"><i data-lucide="${d.icon}"></i></span><div><small>${d.grades.join(' и ')} классы</small><strong>${d.name}</strong><span>${d.tagline}</span></div></a><button class="save square" data-save="${d.id}"><i data-lucide="bookmark"></i></button></article>`).join('')
+  return items.map(d=>`<article class="entry"><a href="${d.path}"><span class="badge"><i data-lucide="${d.icon}"></i></span><div><small>${d.grades.join(' и ')} ${d.grade?'класс':'классы'}</small><strong>${d.name}</strong><span>${d.tagline}</span></div></a><button class="save square" data-save="${d.id}"><i data-lucide="bookmark"></i></button></article>`).join('')
  }
  $('halls').innerHTML=rooms.map(({name,path},i)=>{
   const n=entries.filter(d=>d.halls.includes(i)).length;

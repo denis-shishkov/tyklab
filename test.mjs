@@ -652,3 +652,74 @@ test('Вектор открывает опыт с пером и управляе
  assert.equal(parseAction(agent,{chamber:{freeze:true},playing:true}).playing,false);
  assert.throws(()=>parseAction(agent,{chamber:{height:99}}))
 });
+
+import {tour,routes} from './stands/tour-data.js';
+import * as lab from './stands/tour-model.js';
+import {progress as tourProgress} from './stands/tour-progress.js';
+const nearLab=(a,b,tol=1e-8)=>assert(Math.abs(a-b)<tol,a+' ≠ '+b);
+function runLab(s,seconds){
+ for(let j=0;j<Math.round(60*seconds);j++)lab.step(s,1/60);
+ return s
+}
+test('Все 16 опытов имеют маршрут, два вопроса и устойчивые показания',()=>{
+ assert.equal(tour.length,16);
+ assert.deepEqual(routes.flat().sort((a,b)=>a-b),tour.map(x=>x.n));
+ for(const d of tour){
+  for(const list of [d.pre,d.post])assert.equal(list.filter(a=>a.startsWith('+')).length,1);
+  const s=lab.create(d.n);
+  for(const [k,f] of Object.entries(lab.fields[d.n]))for(const v of [f.min,f.max]){
+   lab.setValue(s,k,v);runLab(s,.3);const stats=lab.observe(s);
+   assert.doesNotMatch(JSON.stringify(stats),/NaN|undefined|Infinity/);
+   assert(tourProgress(s).length===3)
+  }
+ }
+});
+test('Трение покоя, постоянная скорость, сравнение ускорений и шкала',()=>{
+ const a=lab.create(8);lab.setValue(a,'pull',12);runLab(a,1);nearLab(a.x,0);
+ lab.setValue(a,'pull',14);runLab(a,1);nearLab(a.v,1.5);
+ lab.setValue(a,'pull',8);runLab(a,1);nearLab(a.v,1.5);
+ const b=lab.create(9);lab.setValue(b,'mass',6);runLab(b,3);nearLab(b.x,b.y);
+ const c=lab.create(11);lab.setValue(c,'load',4);nearLab(lab.spring(c).cm*50,c.secret)
+});
+test('Лента не меняет фазу, два связанных маятника обмениваются энергией',()=>{
+ const a=lab.create(15),b=lab.create(15);lab.setValue(b,'belt',2);
+ runLab(a,6);runLab(b,6);nearLab(a.ang,b.ang);nearLab(2*a.arc,b.arc);
+ const c=lab.create(16),d=lab.create(16);lab.setValue(d,'link',0);
+ runLab(c,10);runLab(d,10);nearLab(d.ang2,0);
+ assert(c.path.some(pt=>Math.abs(pt[2])>.25));
+ nearLab(c.v**2+c.w**2+9.81*(c.ang**2+c.ang2**2)+(c.ang-c.ang2)**2,(9.81+1)*.09,.0001)
+});
+test('Фотофиниш при трёх плотностях и закон сохранения импульса',()=>{
+ const gaps=[0,1,2].map(air=>{const s=lab.create(19);lab.setValue(s,'air',air);runLab(s,3);assert(s.finished);return s.fall.bodies[0].d-s.fall.bodies[1].d});
+ nearLab(gaps[0],0);assert(gaps[2]>gaps[1]&&gaps[1]>0);
+ for(let m=1;m<=5;m+=.5)for(let e=0;e<=2;e++){
+  const a=lab.create(24);lab.setValue(a,'mass',m);lab.setValue(a,'elastic',e);runLab(a,2);
+  assert(a.after);nearLab(2*a.v1+m*a.v2,4);
+  if(!e)nearLab(a.v1,a.v2);
+  if(e===2)nearLab(a.v1**2+.5*m*a.v2**2,4)
+ }
+});
+test('Одна цепочка, разрыв, независимые ветви, масса воды и водолаз',()=>{
+ nearLab(lab.circuit({sockets:1,volts:6,power:1}).ia,0);
+ assert.deepEqual(lab.circuit({sockets:2,volts:6,power:1}),{ia:.3,ib:.3,total:.3});
+ nearLab(lab.circuit({volts:6,bulb:0,parallel:0}).ia,0);
+ nearLab(lab.circuit({volts:6,bulb:0,parallel:1}).ia,.6);
+ nearLab(lab.circuit({volts:6,bulb:1,parallel:1}).total,1.2);
+ assert(!lab.water({shape:0}).floats);
+ assert(lab.water({shape:1,cargo:7}).floats);
+ assert(!lab.water({shape:1,cargo:8}).floats);
+ nearLab(lab.bubble({squeeze:125}).net,0);
+ assert(lab.bubble({squeeze:110}).net>0&&lab.bubble({squeeze:150}).net<0)
+});
+test('Круговая орбита за два оборота, падение при малой скорости',()=>{
+ const s=lab.create(80);lab.setValue(s,'speed',7.06);runLab(s,16);
+ nearLab(Math.hypot(s.x,s.y),8000,10);
+ const drop=runLab(lab.create(80),6);
+ assert(drop.finished&&Math.hypot(drop.x,drop.y)<=6371)
+});
+test('Отражение волны, противофаза и температурное плато',()=>{
+ const a=lab.create(101);runLab(a,3);nearLab(lab.pulse(a,6),0);lab.setValue(a,'fixed',0);nearLab(lab.pulse(a,6),16);
+ const b=lab.create(103);nearLab(lab.amplitude(b.p),2);lab.setValue(b,'phase',2);nearLab(lab.amplitude(b.p),0);lab.setValue(b,'speaker',0);nearLab(lab.amplitude(b.p),1);
+ const c=lab.create(115),d=lab.create(115);lab.setValue(d,'watts',800);assert.equal(d.initialIce,60);runLab(c,3);nearLab(lab.melt(c).temp,0);
+ runLab(c,3);runLab(d,3);nearLab(c.plateau,2*d.plateau);nearLab(lab.melt(c).temp,lab.melt(d).temp)
+});

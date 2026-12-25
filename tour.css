@@ -1,0 +1,50 @@
+
+.tg-banner{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;padding:20px 24px;background:linear-gradient(110deg,#223657,#112439);border:1px solid #335173;border-radius:20px;margin-top:24px;color:var(--ice)}
+.tg-banner strong{font-size:20px;color:white}.tg-banner b,.tg-banner button{margin-left:auto;color:var(--hot)}
+.tg-pilot{max-width:980px;margin:18px auto}.tg-pilot small,.tg-head{font-size:13px;font-weight:800;color:var(--ice);letter-spacing:.04em}
+.tg-pilot p{margin:12px 0}.tg-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+.tg-routes section{padding:24px;border:1px solid #354969;border-radius:20px;background:radial-gradient(ellipse at 115% 0,#294264,#111c2f 68%)}
+.tg-routes a{display:block;color:#cadbf6;padding:10px 0;border-bottom:1px solid #2c3d58}.tg-routes a:hover,.tg-head a:hover{color:var(--hot)}
+.tg-routes a.cta,.tg-routes button{margin-top:16px;padding:12px;display:inline-flex}
+.tg-routes a.cta{color:#111b2d}.tg-pilot button,.tg-row a,#lab[data-stand=tour] :is(#controls,#editorHead,#editorDock) button{font:700 14px Manrope,sans-serif;line-height:1.35;min-height:43px;padding:9px 14px;background:#233550;color:#dfebff;border:1px solid #3b5274;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.tg-pilot button:hover,#lab[data-stand=tour] :is(#controls,#editorHead,#editorDock) button:hover{border-color:var(--ice)}
+#lab[data-stand=tour] :is(.player,.planets,.land,.veil,.hud>div,#hint,#choose){display:none}
+#lab[data-stand=tour] :is(#editorHead,#editorDock){display:block;padding:17px 20px;flex:none}
+#lab[data-stand=tour] #editorHead h2{font-size:clamp(20px,2.1vw,28px);margin:7px 0;line-height:1.15}
+#lab[data-stand=tour] :is(#editorHead,#editorDock,#tg-check) p{font-size:14px;line-height:1.5;color:#cadcf6;margin:4px 0}
+#lab[data-stand=tour] .view{height:auto;aspect-ratio:720/376;min-height:0;width:100%;position:relative;background:#0b1528}
+#lab[data-stand=tour] .instrument:is(.full,:fullscreen){overflow:auto;display:block}
+#lab[data-stand=tour] .instrument:is(.full,:fullscreen) .view{max-width:1100px;margin:auto}
+#lab[data-stand=tour] .hud{inset:5px 5px auto auto}
+#lab[data-stand=tour] .hud button{width:32px;height:32px}
+.tg-head{display:flex;justify-content:space-between;align-items:center}.tg-head a{color:var(--hot)}
+#tg-predict:not(:empty){border-top:1px solid #304464;padding-top:10px;margin-top:12px}
+#tg-predict b,#tg-check b{color:#74e9ba;font-size:14px}
+.tg-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px}
+#lab[data-stand=tour] #editorDock button:is([aria-pressed=true],[data-op=start]),.tg-routes button,.tg-row a{background:var(--hot);color:#152037;border-color:transparent}
+#lab[data-stand=tour] #editorDock button[data-op=save]{color:var(--ice);margin-left:auto}
+#tg-meter{font-size:clamp(13px,1.1vw,16px);color:var(--ice);font-weight:800;font-variant-numeric:tabular-nums;white-space:pre-wrap;min-height:24px}
+#tg-note:not(:empty),.tg-note{font-size:14px;margin:8px 0;color:var(--hot)}
+.tg-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:16px;margin:16px 0 6px}
+.tg-param label{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#c3d5ec;font-weight:700}
+.tg-param output{color:var(--hot)}.tg-param input{width:100%;height:34px;margin:4px 0;accent-color:var(--hot);touch-action:pan-y}
+#lab[data-stand=tour] #editorDock .tg-param button{padding:7px 10px}
+#tg-weight{border:1px solid #485b79;border-radius:10px;background:#0c182b;color:white;width:110px;height:42px;padding:6px 12px;font-size:16px}
+#lab[data-stand=tour] #controls{display:block;margin-top:13px}
+#lab[data-stand=tour] #tg-log,.tg-pilot details{padding:12px;margin:16px 0 0;background:#0c1729}
+#tg-lines{font-size:14px;color:#c8dcf5}#tg-lines p{margin:10px 0}
+.tg-pilot button:disabled{opacity:.5}
+@media(max-width:680px){
+ .tg-routes{grid-template-columns:1fr}.tg-banner{padding:14px 16px;gap:6px;font-size:14px}
+ #lab[data-stand=tour] :is(#editorHead,#editorDock){padding:12px}
+ #lab[data-stand=tour] :is(#controls,#editorHead,#editorDock) button{font-size:13px;padding:7px 10px}
+ #lab[data-stand=tour] .hud button{width:27px;height:27px}
+ .tg-params{gap:10px}.tg-head{font-size:12px}
+}
+
+#lab[data-stand=tour] #editorHead a{flex:none;color:var(--hot);font-size:14px}
+#lab[data-stand=tour] .tg-locked{opacity:.55}
+#lab[data-stand=tour] #editorDock button{transition:none}
+#lab[data-stand=tour] #editorDock button[aria-pressed=false]{background:#20314a}
+#lab[data-stand=tour] #editorHead .tg-row button{flex:1 1 88px}
+#lab[data-stand=tour] #tg-check>button{margin-top:10px}

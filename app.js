@@ -1,3 +1,4 @@
+import {dashboard,participating} from './stands/pilot.js';
 import {origin,home,byPath,byId,screen,reading,pageTitle} from './stands/pages.js';
 import {createIcons,ArrowRight,ArrowUpRight,ArrowLeft,ArrowUp,Sparkles,Bookmark,MessageCircle,Hand,RotateCcw,MoveUpRight,ChartSpline,Columns2,Earth,Moon,Orbit,ChevronDown,MessageSquarePlus,X,Maximize,Minimize,Pause,Play,Wind,Spline,MoveDownRight,Search,Triangle,Undo2,Trash2,Flashlight,Grid2x2,Ruler,Download,ScanEye} from 'lucide';
 import {worlds} from './physics.js';
@@ -41,10 +42,11 @@ function mount(){
  const host=$('labStage');
  host.onpointerdown=host.onpointerup=host.onpointermove=host.onpointercancel=host.onlostpointercapture=null;
  host.style.cssText='';
+ $('editorDock').inert=false;$('editorDock').classList.remove('tg-locked');$('theory').hidden=false;
  $('result').hidden=true;$('result').replaceChildren();$('theory').open=false;
  catalog.setHall(stand.halls[0]);
  for(const id of ['editorHead','editorDock','controls'])$(id).onclick=null;
- $('controls').oninput=null;
+ $('controls').oninput=$('editorDock').oninput=null;
  $('editorDock').replaceChildren();$('editorHead').replaceChildren();$('plot').hidden=true;
  $('settingsTitle').textContent=stand.editor?'Свет и оптика':'Условия опыта';
  if(!stand.editor)$('extra').innerHTML='<i data-lucide="'+stand.extra[1]+'"></i> '+stand.extra[2];
@@ -134,6 +136,7 @@ function route(){
  document.body.dataset.page=page;
  if($('dialog').open)$('dialog').close();
  describePage(d);
+ if(d.id==='pilot')dashboard($('reading'),next=>{address(next);route()},()=>sessions.delete('tour'));
  if(stand)mount();
  full();window.scrollTo(0,0);lastHero=0;last=performance.now();paint()
 }
@@ -159,6 +162,7 @@ $('introBtn').onclick=$('guideBtn').onclick=guide;
 let backend=null,log=[],turn=0,controller=null,activeGuide,greeting;
 const conversations=new Map();
 function status(){
+ if(participating()){$('mode').textContent='Маршрут группы · ответы Вектора на устройстве';$('status').textContent='Локальный помощник';return}
  $('mode').textContent=backend?'Сообщения и настройки опыта получает '+backend.provider+'. Не вводи личные данные.':'Локальный режим · без подключения к ИИ';
  $('status').textContent=backend?'Модель настроена':'Помощник музея';
 }
@@ -222,7 +226,8 @@ async function ask(q){
  submit.disabled=true;$('question').value='';
  const id=++turn,rev=revision,wasFinished=s.finished;controller=new AbortController();
  bubble(q,true);const thinking=bubble('Думаю…');let answer,warning='';
- if(backend){
+ if(stand.id==='tour')s.help=true;
+ if(backend&&!participating()){
   try{
    const state={stand:stand.id,time:s.t,rate:s.rate,playing:s.playing,graph:s.graph,force:s.force,theory:$('theory').open,...stand.snapshot(s)};
    const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,state,history:log.slice(-8)}),signal:controller.signal});
@@ -235,7 +240,7 @@ async function ask(q){
   }catch{warning='Сервер недоступен.'}
  }else await new Promise(resolve=>setTimeout(resolve,300));
  if(id!==turn)return;
- if(backend){
+ if(backend&&!participating()){
   $('status').textContent=warning?'Локальный ответ':answer?.model||'Ответ ИИ';
   if(warning)warning+=' Отвечаю локально.\n\n';
  }
@@ -248,7 +253,7 @@ async function ask(q){
  // A command can move the conversation to another screen during apply().
  if(!thinking.isConnected){
   bubble(q,true);$('messages').append(thinking);
-  if(backend)$('status').textContent=warning?'Локальный ответ':answer.model||'Ответ ИИ'
+  if(backend&&!participating())$('status').textContent=warning?'Локальный ответ':answer.model||'Ответ ИИ'
  }
  const response=current&&stand.answer?stand.answer(answer.text,s,q,answer.action||{}):answer.text;
  const text=current?response+info:'Настройки уже изменились. Оставил их как есть. Повтори вопрос для нового опыта.';
