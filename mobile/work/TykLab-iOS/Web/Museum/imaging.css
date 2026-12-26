@@ -1,0 +1,223 @@
+.standList{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px){.standList{grid-template-columns:1fr}}
+#lab[data-stand=imaging] :is(.player,.planets,.hud>div,.land,.veil,#hint){display:none}
+#lab[data-stand=imaging] .view{height:clamp(222px,29vh,312px);background:radial-gradient(ellipse at 42% 34%,#142f4b,#081326 75%)}
+#lab[data-stand=imaging] .hud{inset:5px 6px auto auto}
+#lab[data-stand=imaging] .hud .square{width:32px;height:32px}
+#lab[data-stand=imaging] #editorHead,#lab[data-stand=imaging] #editorDock{display:block;flex:none}
+.imTabs,.imgGroup,.imSubject label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.imTabs{padding:10px;background:#101b30;flex-wrap:nowrap}
+.imTabs a,.imgGroup button,.imSubject select{
+ min-height:39px;border-radius:11px;color:#cbd9ee;font-size:14px;font-weight:650;padding:0 12px
+}
+.imTabs a{flex:1;white-space:nowrap;padding:0 6px}
+.imgGroup button,.imSubject select{background:#1b2b45;border:1px solid #334661}
+.imTabs a:hover,.imgGroup button:hover{background:#2b3c58}
+.imgGroup button:disabled{opacity:.42;cursor:default}
+.imPair{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-block:1px solid #334661;background:#334661}
+.imPair>div{min-width:0;background:#050d1c}
+.imCaption{font-size:13px;font-weight:650;letter-spacing:.01em;color:#d9e7ff;padding:7px;text-align:center;background:#18263f}
+.imPair>div:last-child .imCaption{color:#8bf2cf}
+.imPair canvas{display:block;width:100%;height:clamp(166px,22vh,258px)}
+#imStatus{color:#a7eaff;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;text-align:center}
+#lab[data-stand=imaging] #editorDock{position:relative;padding:11px 15px 15px;border-top:1px solid #32425e;background:#121d31}
+.imBar{margin-top:11px;justify-content:center}
+#imFocus{background:var(--hot);color:#211605;border:none;font-weight:800}
+#imFocus:hover{background:#ffc381}
+#imError{position:absolute;bottom:calc(100% + 6px);left:6%;right:6%;font-size:13px;padding:10px 14px;border:1px solid #9a7954;background:#342b25f7;border-radius:12px;pointer-events:none}
+#imLesson,#imSafety,.imLink{font-size:14px;margin-top:14px;color:#c3d2eb}
+.imLink{color:var(--ice);justify-content:flex-start;font-weight:700}
+#imSafety{color:#ffcb86}
+.imSubject{margin:12px 0;padding-bottom:14px;border-bottom:1px solid #293852}
+.imSubject label{font-size:14px;margin-right:auto}
+.imSubject select{font-family:inherit}
+.imgParams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin-block:14px}
+.imgSlider{display:grid;gap:2px;color:#d2e0fa;font-size:14px}
+.imgSlider input{height:30px;width:100%;accent-color:var(--ice);margin:0;cursor:pointer}
+.imgSlider output{color:var(--ice);white-space:nowrap;font-variant-numeric:tabular-nums}
+#lab[data-stand=imaging] .instrument:is(.full,:fullscreen){overflow:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .view{flex:1;min-height:180px}
+#lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .imPair canvas{height:32vh}
+@media(max-width:1180px){
+ .imTabs{gap:4px;padding:7px}.imTabs a,.imgGroup button{font-size:13px;padding-inline:8px}
+ .imgSlider{font-size:13px}
+}
+@media(max-width:880px){
+ .imTabs a,.imgGroup button,.imSubject select{min-height:43px}.imSubject select{font-size:16px}
+ .imgSlider input{height:36px}
+}
+@media(max-width:710px){
+ #lab[data-stand=imaging]{width:96%}
+ #lab[data-stand=imaging] .crumbs{padding-inline:6px;gap:5px}
+ #lab[data-stand=imaging] .crumbs #labTitle{font-size:11px}
+ #lab[data-stand=imaging] .view{height:205px}
+ .imTabs{display:grid;grid-template-columns:repeat(6,1fr);padding:5px;gap:3px}
+ .imTabs a{grid-column:span 2;font-size:13px;padding-inline:2px;min-height:37px}
+ .imTabs a:nth-child(n+4){grid-column:span 3}
+ .imPair canvas{height:clamp(95px,30vw,175px)}.imCaption{padding:7px 3px;font-size:11px}
+ #imStatus{font-size:12px}
+ #lab[data-stand=imaging] #editorDock{padding:8px}
+ .imgGroup{gap:5px}.imgGroup button{padding-inline:9px;font-size:12px}
+ .imBar{display:grid;grid-template-columns:1.75fr .8fr .9fr 1fr;margin-top:8px;gap:4px}
+ .imBar button{padding:4px 2px;font-size:11px;line-height:1.15}
+ .imSubject label{font-size:12px;width:100%}.imSubject select{flex:1}
+ .imgParams{gap:8px 14px}
+ .imgSlider span{display:grid;gap:2px}.imgSlider{font-size:13px}
+ .imgSlider output{font-size:14px}.imgSlider input::-webkit-slider-thumb{transform:scale(1.3)}
+ #imLesson,#imSafety,.imLink{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen){display:grid;grid-template-columns:39% 61%;grid-template-rows:1fr auto}
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) #editorHead{grid-row:span 2;display:flex}
+ .instrument:is(.full,:fullscreen) .imTabs{display:none}
+ .instrument:is(.full,:fullscreen) .imPair{display:flex;flex:1;flex-direction:column}
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .imPair canvas{height:calc(50dvh - 36px)}
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .view{height:100%}
+ .instrument:is(.full,:fullscreen) .imBar button{font-size:11px;padding-inline:5px}
+}
+.imPair .aimable{touch-action:none;cursor:crosshair}
+#lab[data-stand=imaging] #labStage{user-select:none;-webkit-user-select:none}
+
+#imFast label{display:flex;align-items:center;gap:14px;font-size:13px;font-weight:650;margin-top:8px;color:#c5d5ef}
+#imFast input{accent-color:var(--hot);flex:1;min-width:40px;height:29px;cursor:ew-resize}
+#imFast output{font-variant-numeric:tabular-nums;font-weight:700;min-width:83px;text-align:right}
+#imPhoto{color:#98ddff}
+@media(max-width:710px){#imFast label{margin:4px 2px 0;gap:7px;font-size:12px}#imFast input{height:34px}.imBar{margin-top:5px}}
+@media(orientation:landscape) and (max-height:405px){
+ .instrument:is(.full,:fullscreen) .imBar{margin-top:2px}
+ .instrument:is(.full,:fullscreen) #imFast label{margin:0}
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen) .view{min-height:145px}
+}
+#imShare{margin:10px 0;color:var(--gray);font-size:13px}
+#imURL{width:100%;margin-top:5px;border:1px solid #415d81;border-radius:10px;background:#0a1422;padding:10px;font-size:16px}
+
+#imEyeTools:not([hidden]){display:flex;justify-content:center;flex-wrap:wrap;column-gap:clamp(10px,4vw,36px);margin-top:3px}
+#imEyeTools label{display:flex;gap:6px;align-items:center;min-height:36px;font-size:clamp(12px,2.9vw,14px);color:#d8eaff;cursor:pointer}
+#imEyeTools input{width:17px;height:17px;margin:0;accent-color:var(--ice)}
+@media(orientation:landscape) and (max-height:540px){
+ .instrument:is(.full,:fullscreen) #imEyeTools label{min-height:26px;font-size:12px}
+}
+
+.binModes,.imSteps{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:9px}
+.binModes button{padding:5px 12px;font-size:13px}
+.binModes [data-do=trace]{color:#ffcb83}
+.imSteps button{position:relative;display:flex;flex:1;align-items:center;padding:5px;gap:10px;border:1px solid #304562;border-radius:12px;background:#0d172b;color:#d4e4ff;font-size:13px;font-weight:700}
+.imSteps canvas{width:42%;max-width:96px;border-radius:7px;aspect-ratio:1.5}
+.imSteps button[aria-pressed=true]{border-color:#6bf1c4;color:#89fad6}
+.imSteps button:hover{background:#1e3352}
+#imPathText{font-size:14px;color:#d2e2f9;text-align:center;line-height:1.45;margin:6px 0 10px}
+@media(max-width:710px){
+ .binModes{gap:4px;flex-wrap:nowrap}
+ .binModes button{padding:3px 4px;flex:1;font-size:11px;line-height:1.15}
+ .binModes button:nth-child(2){flex:1.28}
+ .imSteps button{flex-direction:column;gap:4px;font-size:11px}
+ .imSteps canvas{width:100%;max-width:81px}
+ #imPathText{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .instrument:is(.full,:fullscreen) #imPathText{display:none}
+ .instrument:is(.full,:fullscreen) .imSteps{margin-bottom:3px}
+ .instrument:is(.full,:fullscreen) .imSteps button{padding:3px;gap:4px;flex-direction:row;font-size:11px}
+ .instrument:is(.full,:fullscreen) .imSteps canvas{width:35%;max-width:48px}
+ .instrument:is(.full,:fullscreen) .binModes button{min-height:31px;font-size:11px;padding:3px 6px}
+ .instrument:is(.full,:fullscreen) .binModes{margin:0 0 2px}
+}
+
+@media(orientation:portrait){
+ #lab[data-stand=imaging] .instrument:is(.full,:fullscreen):has(#imWalk:not([hidden])) .imPair canvas{height:clamp(90px,18dvh,230px)}
+}
+@media(orientation:landscape) and (max-height:360px){
+ .instrument:is(.full,:fullscreen) #imWalk{display:none}
+}
+
+.imTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
+.imTabs a:nth-child(n){grid-column:auto;min-width:0;white-space:normal;line-height:1.15;padding:2px;min-height:36px}
+#imExtra .imgGroup{justify-content:center;gap:6px;margin-bottom:7px}
+#imExtra button{min-height:36px;padding:5px 10px;font-size:13px}
+#imExtra [data-do=trace],#imExtra [data-do=photo]{color:#ffcb83}
+#imExtra [data-do=upper]{color:#ff9968}
+#imExtra [data-do=lower]{color:#65daff}
+#imInsight{color:#d5e6fc;text-align:center;line-height:1.4;margin:8px auto;font-size:14px;max-width:70ch}
+@media(max-width:710px){
+ .imTabs a:nth-child(n){font-size:clamp(10px,2.95vw,13px)}
+ #imExtra button{padding:5px;font-size:11px;min-height:37px}
+ #imExtra .imgGroup{gap:4px}
+ #imInsight{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .instrument:is(.full,:fullscreen) #imInsight{display:none}
+ .instrument:is(.full,:fullscreen) #imExtra button{min-height:28px;padding:3px 6px;font-size:11px}
+}
+
+#lab:is([data-stand=newton],[data-stand=hooke]) :is(.player,.planets,.land,.veil,.hud>div,#hint){display:none}
+#lab:is([data-stand=newton],[data-stand=hooke]) :is(#editorHead,#editorDock){display:block;flex:none}
+#lab:is([data-stand=newton],[data-stand=hooke]) .view{background:radial-gradient(ellipse at 42% 34%,#153555,#081326 75%);height:clamp(360px,46vh,525px)}
+#lab:is([data-stand=newton],[data-stand=hooke]) .hud{inset:5px 6px auto auto}
+#lab:is([data-stand=newton],[data-stand=hooke]) .instrument:is(.full,:fullscreen){overflow:auto}
+#lab:is([data-stand=newton],[data-stand=hooke]) .instrument:is(.full,:fullscreen) .view{min-height:320px}
+.forceTabs,#forceData,.playForce{display:flex;align-items:center;justify-content:center;text-align:center;padding:9px;gap:6px;min-height:48px}
+.forceTabs a{border-radius:11px;flex:1;color:#dae6ff;min-height:42px;font-size:14px;font-weight:700;background:#182641}
+#forceData{justify-content:space-around;font-size:clamp(11px,1.9vw,15px);font-weight:750;color:#ffca81;font-variant-numeric:tabular-nums;background:#172843}
+#forceData span:nth-child(2){color:#82eaff}
+#forceData span:nth-child(3){color:#ff94ae}
+.playForce [data-op=play]{background:var(--hot);color:#241508;border:none;font-weight:800;min-width:80px}
+#forceHint,.forceTask p{font-size:14px;line-height:1.55;color:#cee0ff}
+#forceHint{text-align:center;padding:2px 12px 12px}
+.forceTask{padding:15px;margin-top:18px;border:1px solid #334964;border-radius:16px;background:#0d192b}
+.forceTask strong{color:var(--hot)}
+.forceTask p:not(:empty){margin:8px 0}
+#forceFeedback{color:#8debd0}
+@media(max-width:710px){
+ .forceTabs{padding:5px;gap:3px}
+ .forceTabs a{font-size:11px;line-height:1.2;padding:3px;font-weight:650}
+ #forceHint{font-size:12px}
+ .playForce button{padding:4px 8px;min-height:37px}
+}
+
+.forcePrinciple{margin:8px 0;color:#cbdbf4;font-size:14px;line-height:1.55}
+@media(min-width:711px){#imExtra .imgGroup{display:inline-flex}#imExtra{text-align:center}#imExtra .imgGroup+.imgGroup{margin-left:6px}}
+
+#lab:is([data-stand=feather],[data-stand=free-fall]) #editorHead,
+#lab[data-stand=feather] #editorDock{display:block;flex:none}
+.dropTabs{display:flex;padding:7px;gap:6px;border-bottom:1px solid #2e4564;background:#101b30}
+.dropTabs a{flex:1;min-height:42px;border-radius:11px;background:#1a2a43;color:#cbd9ee;font-size:14px;font-weight:700}
+.dropTabs a:hover{color:white;background:#2c4361}
+#lab[data-stand=feather] :is(.player,.planets,.hud>div,.land,.veil,#hint){display:none}
+#lab[data-stand=feather] .hud{inset:4px 5px auto auto}
+#lab[data-stand=feather] .hud button{width:31px;height:31px}
+#lab[data-stand=feather] .view{height:clamp(365px,48vh,540px);background:radial-gradient(ellipse at 30% 10%,#142c4c,#081427 72%)}
+#lab[data-stand=feather] .instrument:is(.full,:fullscreen){overflow:auto}
+#lab:is([data-stand=feather],[data-stand=free-fall]) .instrument:is(.full,:fullscreen) .view{min-height:285px}
+#lab:is([data-stand=feather],[data-stand=free-fall]) .instrument:is(.full,:fullscreen) .dropTabs{display:none}
+.dropInfo{display:flex;align-items:center;justify-content:space-around;min-height:42px;background:#15243b;color:#e3efff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.dropInfo span:nth-child(2){color:#ffbc72}
+.dropInfo span:nth-child(3){color:#80e5ff}
+#dropTime{width:5.2em;text-align:right}
+.dropBar{padding:10px 8px 0;justify-content:center;gap:6px}
+.dropBar [data-drop=play]{background:var(--hot);color:#281608;font-weight:800;min-width:88px}
+.dropBar [data-drop=pump]{color:#8beaff}
+#dropNote{margin:0 auto;text-align:center;padding:10px 14px 14px;max-width:76ch;color:#c5d6ee;font-size:14px;line-height:1.45}
+@media(max-width:710px){
+ .dropInfo{font-size:clamp(10px,2.95vw,13px)}
+ .dropTabs a{font-size:13px}
+ .dropBar button{padding:5px 9px;min-height:38px}
+ #dropNote{font-size:12px}
+ #lab[data-stand=feather] .view{height:clamp(316px,43vh,404px)}
+ #lab[data-stand=feather] #result b{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) #dropNote{display:none}
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) .view{min-height:225px}
+ #lab[data-stand=feather] .instrument:is(.full,:fullscreen) .dropBar{padding:4px}
+}
+
+#lab[data-stand=feather] .imgSlider{min-width:0}
+#lab[data-stand=feather] .imgSlider input{min-width:0;width:calc(100% - 8px);margin-inline:4px}
+@media(max-width:470px){
+ #lab[data-stand=feather] .imgParams{grid-template-columns:1fr 1fr}
+ #lab[data-stand=feather] .imgSlider:nth-child(2){grid-column:span 2;grid-row:2}
+ #lab[data-stand=feather] .imgSlider:nth-child(2) span{display:flex;gap:4px;justify-content:space-between}
+ #lab[data-stand=feather] .dropBar{display:grid;grid-template-columns:repeat(6,1fr)}
+ #lab[data-stand=feather] .dropBar button{grid-column:span 2;min-width:0;padding:4px 2px}
+ #lab[data-stand=feather] .dropBar button:nth-child(n+4){grid-column:span 3}
+}

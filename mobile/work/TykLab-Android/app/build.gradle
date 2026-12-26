@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.denisshishkov.tyklab'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.denisshishkov.tyklab'
+        minSdk 26
+        targetSdk 36
+        versionCode 19
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (System.getenv('TYK_STORE')) {
+            upload {
+                storeFile file(System.getenv('TYK_STORE'))
+                storePassword System.getenv('TYK_PASSWORD')
+                keyAlias 'tyklab'
+                keyPassword System.getenv('TYK_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release { if (System.getenv('TYK_STORE')) signingConfig signingConfigs.upload }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

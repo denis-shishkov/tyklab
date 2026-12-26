@@ -1,0 +1,12 @@
+*.jar binary
+*.apk binary
+*.zip binary
+*.wav binary
+*.woff2 binary
+*.gradle text eol=lf
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.sh text eol=lf
+releases/** -text
+releases/** whitespace=cr-at-eol
+work/TykLab-iOS/Web/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof

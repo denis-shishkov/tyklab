@@ -1,0 +1,30 @@
+#soundControls{position:relative;display:flex;flex:none;gap:0;align-items:center;background:#152139;border:1px solid #354866;border-radius:22px}
+#soundControls button,#stageMute{color:#c5ddff;min-height:40px}
+#soundControls button:hover{color:var(--hot)}
+#soundControls svg,#stageMute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#soundControls .quiet,#stageMute.quiet{color:#afbad0}
+#soundControls #soundMute{width:43px;border-radius:22px 0 0 22px}
+#soundSettings{width:36px;border-radius:0 22px 22px 0}
+#soundSettings svg{width:16px;height:16px}
+#soundSettings[aria-expanded=true] svg{transform:rotate(180deg)}
+#soundMute:after{content:'';position:absolute;left:43px;height:17px;border-right:1px solid #415473}
+#soundControls .quiet .audible,#stageMute.quiet .audible,#soundControls button:not(.quiet) .silent,#stageMute:not(.quiet) .silent{display:none}
+#soundPanel{position:absolute;right:0;top:calc(100% + 10px);width:min(310px,92vw);padding:16px 19px 19px;border:1px solid #3c5374;background:#121e33;box-shadow:0 16px 40px #030816aa;border-radius:19px;color:#e9f2ff;z-index:200}
+#soundPanel label,#soundPanel strong{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+#soundPanel label{margin-top:11px}
+#soundPanel strong{font-size:16px}
+#soundPanel #soundClose{min-width:40px;font-size:24px;margin:-6px -9px -6px 0}
+#soundPanel input{width:100%;margin:1px 0;height:35px;accent-color:var(--hot);cursor:pointer}
+#soundPanel output{color:var(--hot)}
+#soundPanel small{display:block;color:#a6bad6;font-size:12px}
+#soundState{color:var(--ice)}
+#stageMute{display:none;pointer-events:auto}
+.instrument:is(.full,:fullscreen) .hud #stageMute{display:flex;margin-left:auto}
+.instrument:is(.full,:fullscreen) .hud #expand{margin-left:0}
+#soundControls+button.guide{margin-left:0}
+@media(min-width:881px){.head nav{margin:auto;align-self:stretch;margin-top:0;margin-bottom:0}.head #guideBtn{margin-left:4px}}
+@media(max-width:880px){#soundPanel{right:-70px}.head #soundControls{margin-left:auto;margin-right:6px}}
+@media(max-width:540px){#soundControls #soundMute{width:37px}#soundMute:after{left:37px}#soundControls #soundSettings{width:30px}
+#soundPanel{position:fixed;left:50%;right:auto;transform:translateX(-50%);top:60px;max-height:80vh;overflow:auto}}
+@media(max-width:425px){.head #guideBtn>span:nth-child(2){font-size:0}.head #guideBtn>span:nth-child(2):after{content:'Вектор';font-size:12px}.head #guideBtn{gap:4px;padding-right:10px}}
+@media(max-width:345px){.head #guideBtn>span:nth-child(2){display:none}.head #guideBtn{padding:5px}}

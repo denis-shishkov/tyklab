@@ -1,5 +1,7 @@
 # ТыкЛаб
 
+[Приложения iOS и Android](mobile/README.md) · [План по школьной физике](mobile/PLAN.md) · [Сборки и TestFlight](mobile/RELEASE.md)
+
 В музее восемь тематических залов. В [оптике](https://tyklab.ru/optics/) можно заглянуть внутрь [бинокля](https://tyklab.ru/optics/binoculars/), исследовать [глаз и очки](https://tyklab.ru/optics/glasses/) или открыть [лазерную лабораторию](https://tyklab.ru/optics/laser/). В [механике](https://tyklab.ru/mechanics/) доступны [Кто упадёт первым?](https://tyklab.ru/mechanics/free-fall/) и [Маятник](https://tyklab.ru/mechanics/pendulum/). Готовый index.html содержит графику, шрифт и весь код для работы без сети.
 
 ## Голос Вектора

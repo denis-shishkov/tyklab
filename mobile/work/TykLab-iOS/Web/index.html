@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e19"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>ТыкЛаб · Механика</title><link rel="icon" href="data:,">
+<style>/*CSS*/</style></head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 52 48" width="46" height="44" fill="none" aria-hidden="true"><ellipse cx="25" cy="24" rx="26" ry="10" transform="rotate(-39 25 24)" stroke="currentColor" stroke-width="3.6"/><path d="M9 10C15 2 41 28 40 38Q39 47 23 34C14 26 5 14 9 10Z" stroke="currentColor" stroke-width="3"/><circle cx="25" cy="24" r="5" fill="#fff"/><circle cx="41" cy="10" r="4.3" fill="currentColor"/></svg><span>Тык<em>Лаб</em></span></div>
+<nav aria-label="Опыты"><button id="museumOpen" aria-label="Открыть музей">@Landmark@Музей</button><button id="catalog">@LayoutGrid@<span id="current"></span>@ChevronDown@</button></nav>
+<div class="actions"><button id="share" aria-label="Поделиться измерениями">@Share@</button>
+<button id="help">@CircleHelp@<span>Как играть</span></button></div>
+</header>
+<main>
+<section id="instrument">
+<div id="stage">
+<canvas id="space" aria-label="Объёмная установка. Потяни груз или тележку. Проведи по фону, чтобы повернуть камеру."></canvas>
+<canvas id="marks" aria-hidden="true"></canvas>
+<div class="head"><div class="over" id="index">Опыт 01</div><h1 id="name">Маятник</h1></div>
+<div class="tools">
+<button id="zoom" aria-label="Развернуть сцену">@Maximize@</button>
+<button id="view" aria-label="Вернуть камеру">@Focus@</button>
+<button id="eye" aria-label="Показать разметку" aria-pressed="true">@Eye@</button>
+</div>
+<div id="gesture">@Hand@ <span id="gestureText"></span></div>
+<div id="error" hidden>Не удалось запустить 3D.<button onclick="location.reload()">Перезагрузить</button></div>
+</div>
+<div id="instant">
+<div><span id="what1">Период</span><b id="periodNow"></b></div>
+<div><span id="what2">Частота</span><b id="freqNow"></b></div>
+<button id="math">@Calculator@Расчёты</button>
+</div>
+<div class="player">
+<button id="play" class="primary"><i>@Play@</i><span>Старт</span></button>
+<button id="reset" aria-label="В начало опыта">@RotateCcw@</button>
+<div class="clock">@Timer@ <b id="time">0,00</b> с</div>
+<div id="rates" role="group" aria-label="Скорость времени"><button data-rate=".25">¼×</button><button data-rate=".5">½×</button><button data-rate="1" aria-pressed="true">1×</button></div>
+</div>
+</section>
+<div id="dock"><button aria-pressed="true" data-page="setup">Параметры</button><button data-page="read">Измерения</button><button data-page="tip">Вектор</button></div>
+<aside>
+<section class="settings">
+<h2>@SlidersHorizontal@Параметры<!--mixer--><button id="defaults">Сбросить</button></h2>
+<div id="params"></div>
+<div id="world"><div class="row">Гравитация<output id="gravity"></output></div><div id="planets"><button data-g="9.81">@Earth@Земля</button><button data-g="1.62">@Moon@Луна</button><button data-g="3.71">@Globe@Марс</button><button data-g="10.44">Сатурн</button><button data-g="24.79">Юпитер</button></div></div>
+</section>
+<section class="metrics"><h2>@Activity@Измерения<button id="plot" aria-pressed="false">График</button></h2>
+<div id="data"></div>
+<select id="measure" hidden aria-label="График маятника"><option>Угол, °</option><option>Скорость, м/с</option><option>Кинетическая энергия, Дж</option><option>Потенциальная энергия, Дж</option><option>Полная энергия, Дж</option></select><div id="plotArea" hidden><canvas id="chart" aria-label="График измерений во времени"></canvas></div>
+<button id="formula"><div><span id="formulaName"></span><strong id="expr"></strong></div>@ChevronRight@</button>
+</section>
+</aside>
+<section id="vector"><div class="avatar"></div><div><h3>Вектор</h3><div id="tip"></div></div><button id="next" aria-label="Следующая подсказка">@ArrowRight@</button></section>
+</main>
+<section id="museumPanel" hidden><div id="museumWait"><b id="waitText">Открываем музей…</b><button id="exitMuseum">Вернуться в 3D</button></div></section><dialog id="modal"><button id="close" aria-label="Закрыть">@X@</button><div id="content"></div></dialog>
+<template id="icons">@BookOpen@@Orbit@@ArrowRightLeft@@MoveDownRight@@MoveRight@@ChevronRight@@Check@<svg data-key="Coil" viewBox="0 0 24 24"><path d="M12 2v3L5 7l14 3-14 3 14 3-7 3v3"/></svg>@Pause@@Play@@Maximize@@Minimize@@Eye@@EyeOff@</template>
+<script>/*JS*/</script></body></html>

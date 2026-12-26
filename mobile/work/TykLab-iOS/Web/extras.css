@@ -1,0 +1,31 @@
+body{font-variant-numeric:tabular-nums}
+#worksheet summary{padding:14px;color:#8ee8da;cursor:pointer;background:#162844}
+#worksheet .labOptions button{font-size:14px;min-height:40px;padding:8px 12px}
+#worksheet .labOptions button[aria-pressed=true]{background:#205757;color:#aeffed}
+#worksheet{user-select:text;-webkit-user-select:text}
+#chart{touch-action:pan-y}
+#planets{flex-wrap:wrap}
+#soundControls button svg{display:block}
+.settings h2:before{display:none}
+@media(max-width:600px){
+ #world #planets button{min-width:0;flex:1 1 auto;padding:0 3px;font-size:12px}
+ #world #planets button svg{display:none}
+ #world #planets{gap:4px}
+}
+#planets button{min-width:76px;flex:1 0 28%;padding:4px 5px}
+#measure{font:inherit;font-size:14px;color:#c5d3e6;background:#172b44;padding:6px;border-radius:8px;max-width:100%}
+#soundControls{margin-left:auto}
+#soundControls button{padding:0;display:flex;justify-content:center;min-width:0}
+#soundControls .quiet .audible,#soundControls button:not(.quiet) .silent{display:none}
+#soundControls #soundPanel{background:#121e33;line-height:1.45;letter-spacing:normal;position:fixed;top:50%;right:5vw;transform:translateY(-50%);z-index:220;max-height:88vh;overflow:auto;--hot:#ffb456}
+#soundPanel input{--accent:#ffb456;--fill:0%;touch-action:none}
+#soundPanel input::-webkit-slider-runnable-track{background:#465b7b}
+#soundPanel input::-webkit-slider-thumb{box-shadow:0 0 0 1px #ffb456;background:#ffb456}
+#soundPanel #soundClose{min-width:42px}
+#soundPanel label{display:flex}
+#soundControls #soundPanel[hidden]{display:none}
+#soundControls #soundPanel small{font-weight:500}
+#defaults{margin-left:0}
+.settings h2{flex-wrap:wrap;gap:6px}
+@media(max-width:600px){.settings h2>svg{display:none}.settings h2{font-size:16px}#soundControls #soundPanel{left:50%;right:auto;transform:translate(-50%,-50%)}}
+

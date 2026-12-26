@@ -1,0 +1,5 @@
+.scEq{font:20px/1.45 Georgia,serif;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.32em;white-space:normal;margin:.6em 0;letter-spacing:0;font-variant-numeric:lining-nums}
+.scFrac{display:inline-flex;flex-direction:column;align-items:stretch;line-height:1.26;text-align:center}
+.scFrac>span{padding:0 .22em}
+.scFrac>span:first-child{border-bottom:1.3px solid currentColor}
+@media(max-width:450px){.scEq{font-size:17px}}

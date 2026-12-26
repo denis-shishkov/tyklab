@@ -1,0 +1,36 @@
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+#onlineGuide[hidden]{display:none!important}
+#clearReport{max-width:min(90vw,390px);border:1px solid #354760;border-radius:20px;background:#111e31;color:white;padding:22px}
+#clearReport::backdrop{background:#030911cb}
+#clearReport p{color:#c6d6ef;line-height:1.55;margin:12px 0 20px}
+#clearReport button{min-height:44px;background:#253750;border-radius:12px;padding:8px 12px;color:#fff}
+#clearReport [value=delete]{color:#ffb6ae}
+body{overflow-x:hidden}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#native3d,#labTwin{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:13px;border:1px solid #755338;background:#31271f;color:#ffc174;font-weight:800;min-height:44px;padding:0 12px;flex-shrink:0}
+#labTwin{min-height:34px;font-size:13px;padding:0 9px;order:4;margin-left:auto}
+#labTwin[hidden],#install{display:none!important}
+#lab .crumbs .save{order:5;margin-left:5px}
+#labTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#onlineGuide{color:var(--ice);font-weight:700;font-size:13px;min-height:36px;width:100%;text-align:center}
+.botFoot{padding-bottom:7px}
+.head{gap:12px}
+#content section{overflow-wrap:anywhere}
+#dialog{max-height:88dvh}
+#view canvas{max-width:100%}
+@media(max-width:980px){header .head .guide>span:not(.avatar){display:none}.head nav{gap:20px}}
+@media(max-width:720px){
+ header .head{padding:7px 0 0;height:auto;display:flex;flex-flow:row wrap;gap:3px}
+ header .head .brand{font-size:21px;justify-content:center;gap:5px}
+ .head .brand svg{width:32px;height:34px}
+ header .head .guide{padding:0 7px;min-width:54px}
+ .head nav{order:4;width:100%;height:43px;justify-content:space-evenly;gap:10px}
+ #native3d{font-size:14px;padding:0 10px}
+ #lab .crumbs{font-size:12px;gap:5px}#lab .crumbs .save{margin-left:0}
+ #lab .crumbs #labTitle{max-width:29vw}
+ .head .guide .avatar{width:31px;height:31px}
+ #question,#search,select{font-size:16px}
+}
+@media(max-width:390px){#lab .crumbs #mechanics{max-width:63px;text-overflow:ellipsis;overflow:hidden}}
+@media(orientation:landscape) and (max-height:540px){.head{height:56px}.head .brand{display:none}header .head nav{height:46px;width:auto;order:0}}
+

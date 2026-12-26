@@ -1,0 +1,17 @@
+{
+  "name": "tyklab-mobile-workspace",
+  "private": true,
+  "version": "1.0.19",
+  "scripts": {
+    "bootstrap": "node run.mjs bootstrap",
+    "build": "node run.mjs build",
+    "test": "node run.mjs test",
+    "ui": "node run.mjs ui",
+    "regression": "node run.mjs regression",
+    "web": "node run.mjs web",
+    "verify": "node run.mjs verify"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

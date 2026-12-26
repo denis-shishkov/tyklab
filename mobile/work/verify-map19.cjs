@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict')
+const pw=require('playwright-core')
+;(async()=>{
+ const b=await pw.webkit.launch()
+ try{
+  const p=await b.newPage({viewport:{width:375,height:720}})
+  p.setDefaultTimeout(4500)
+  await p.goto(require('url').pathToFileURL('../outputs/TykLab-19/Покрытие-7.html').href)
+  assert.equal(await p.locator('article:visible').count(),68)
+  await p.getByText('РБ · программа',{exact:true}).click()
+  assert.equal(await p.locator('article:visible').count(),30)
+  await p.getByText('РФ · содержание',{exact:true}).click()
+  assert.equal(await p.locator('article:visible').count(),45)
+  await p.selectOption('select','Ч')
+  assert((await p.locator('article:visible').count())>0)
+  await p.locator('article:visible a').first().click()
+  await p.waitForSelector('.eduLesson')
+  assert.match(await p.locator('.eduBack').innerText(),/Россия/)
+  console.log('Coverage OK',await p.locator('#schoolMain h1').innerText())
+ }finally{await b.close()}
+})().catch(err=>{console.error(err.message.slice(0,200));process.exit(1)})

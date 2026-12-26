@@ -1,0 +1,35 @@
+#voiceBar,#demoList,#voiceConsent>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#voiceBar:not(:has(button:not([hidden]))){display:none}
+#voiceBar,#demoList{margin-bottom:9px}
+#voiceBar button,#demoList button,#voiceConsent button,#endDemo{min-height:36px;border-radius:12px;padding:7px 10px;font-size:13px;font-weight:750;color:#c9dcfa;background:#21314e;gap:6px}
+#voiceBar svg,#endDemo svg{width:17px;height:17px}
+#voiceBar button:hover,#demoList button:hover,#voiceConsent button:hover{background:#32496e}
+#voiceBar #speak[aria-pressed=true],#voiceConsent #acceptMic{background:#92edda;color:#09241f}
+#voiceBar #voiceStop,#endDemo{color:#ffcca5;background:#462f2c}
+#endDemo svg,#voiceStop svg{fill:currentColor;width:13px}
+#voiceBar button:disabled,#ask button:disabled{opacity:.55;cursor:default}
+#demoList button{background:#1b3d49;color:#aff2e9}
+#voiceConsent{padding:24px;line-height:1.55}
+#voiceConsent p{font-size:15px;margin:12px 0;color:#ccdaef}
+#voiceConsent>div{margin-top:20px;justify-content:flex-end}
+#voiceConsent button{min-height:44px;padding-inline:16px}
+#ask #talk{order:-1;background:#233a59;color:#94dffb;margin-left:-7px}
+#ask #talk svg{fill:none;width:21px;height:21px}
+#ask #talk.listening{background:#ff986e;color:#321b11}
+#voiceInfo{font-size:13px;color:#b4dffe;line-height:1.45;margin:6px 0;overflow-wrap:anywhere;max-height:72px;overflow:auto}
+.talking .figure,#talk.listening{animation:voiceLight 1.2s ease-in-out infinite alternate}
+@keyframes voiceLight{from{filter:drop-shadow(0 0 2px #4cdafa61)}to{filter:drop-shadow(0 0 11px #4cdafab0)}}
+#narration{display:flex;align-items:center;gap:12px;background:linear-gradient(110deg,#213756,#142135);border-bottom:1px solid #395571;padding:12px 16px;line-height:1.45;font-size:14px;color:#edf6ff}
+#narration .avatar{background-position:center 12%;flex:none}
+#narration #endDemo{margin-left:auto;flex:none}
+#cue{color:#91ecdd;font-size:12px;letter-spacing:.03em}
+.vectorFocus{outline:2px solid #80f5de;outline-offset:2px;border-radius:6px;background-color:#368e8436;box-shadow:0 0 16px #56e9cd45}
+#assistant:has(#voiceBar button:not([hidden])) #quick{margin-bottom:10px}
+@media(min-width:881px){#assistant:has(#demoList:not([hidden])) #quick{display:none}}
+@media(max-width:880px){
+ #voiceBar button,#demoList button,#narration #endDemo,#ask button{min-height:42px}
+ #ask button,#narration #endDemo{width:42px}
+ #narration{padding:10px;gap:9px;font-size:13px}
+ #narration .avatar{display:none}
+}
+@media(prefers-reduced-motion:reduce){.talking .figure,#talk.listening{animation:none}}
