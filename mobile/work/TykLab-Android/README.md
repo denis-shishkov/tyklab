@@ -123,31 +123,13 @@
 
 ## Сборка
 
-Открой каталог TykLab-Android в Android Studio. Использованы JDK 17, Android SDK Platform 36, Build Tools 34.0.0, Gradle 8.2.1, Android Gradle Plugin 8.2.1. Версия плагина взята из локальной установки. Для compileSdk 36 предупреждение о непроверенной версии отключено в gradle.properties. Для сборки без Android Studio укажи ANDROID_HOME и JAVA_HOME. В PowerShell запусти
+Сначала из mobile/work выполни [подготовку общих ресурсов](../../README.md). Папки Web и app/src/main/assets в Android генерируются автоматически. Правки общих моделей делай в TykLab-iOS/Web, затем снова выполни npm run build из mobile/work.
 
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-Debug устанавливается отдельно с суффиксом .debug. Ресурсы уже лежат в app/src/main/assets. Исходная физика, Three.js и KaTeX общие с iOS. Для обновления ресурсов из каталога Web выполни
-
-```powershell
-npm ci
-npm test
-node build.mjs ../app/src/main/assets
-```
+Открой TykLab-Android в Android Studio. Использованы JDK 17, Android SDK Platform 36, Build Tools 34.0.0, Gradle 8.2.1 и Android Gradle Plugin 8.2.1. Для сборки без Android Studio укажи ANDROID_HOME и JAVA_HOME. В PowerShell из папки TykLab-Android выполни команду `.\gradlew.bat assembleDebug`. Debug устанавливается отдельно с суффиксом .debug.
 
 ## Подпись
 
-Ключ и пароль в архив не включены. В рабочем каталоге на исходном компьютере ключ tyklab.p12 и зашифрованный через Windows DPAPI пароль password.dpapi лежат в соседней с проектом папке android-signing. Не публикуй её. Для обновления существующей установки используй тот же ключ. Пароль DPAPI привязан к пользователю Windows. Для переноса на другой компьютер потребуется отдельная защищённая резервная копия ключа и пароля.
-
-Увеличь versionCode в app/build.gradle и запусти в PowerShell 7 под тем же пользователем Windows, указав путь к папке с подписью.
-
-```powershell
-.\release.ps1 -SigningDirectory ..\android-signing
-```
-
-Параметр -Initialize создаёт совершенно новый ключ только при первом запуске для нового приложения. Сборки появятся в app/build/outputs. Если в Google Play будет выбран другой ключ подписания приложений, установка из магазина поверх локального APK потребует удаления локальной версии.
+Следуй [инструкции выпуска](../../RELEASE.md). Для обновления существующей установки нужен тот же ключ. До публикации сверь подпись и номер версии.
 
 ## Контрольные значения
 

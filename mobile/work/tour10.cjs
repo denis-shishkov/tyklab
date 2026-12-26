@@ -12,8 +12,20 @@ const catalog=require(root+'/catalog.json')
   const fails=[]
   page.on('pageerror',err=>{console.log('Error',err.stack?.slice(0,350),err.message);fails.push(err.message)})
   page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))})
-  page.on('request',r=>{if(r.url().startsWith('http'))fails.push(r.url())})
-  await page.goto(require('url').pathToFileURL(root+'/Lab.html').href)
+  // Android loads the packaged files through an intercepted HTTPS origin.
+  // WKWebView uses loadFileURL. Keep real network requests out of both runs.
+  const android=root.split(path.sep).includes('TykLab-Android')
+  const origin='https://appassets.androidplatform.net/'
+  await page.route(/^https?:/,async route=>{
+   const url=route.request().url()
+   const name=new URL(url).pathname.slice(1)
+   if(android&&url.startsWith(origin)&&/^[\w.-]+$/.test(name)&&require('node:fs').statSync(path.join(root,name),{throwIfNoEntry:false})?.isFile()){
+    return route.fulfill({path:path.join(root,name)})
+   }
+   fails.push(url)
+   return route.abort()
+  })
+  await page.goto(android?origin+'Lab.html':require('url').pathToFileURL(root+'/Lab.html').href)
   const shot=async n=>page.screenshot({path:'school10-'+n+'.png'})
   await page.waitForSelector('#L')
   await shot('init')
@@ -22,7 +34,12 @@ const catalog=require(root+'/catalog.json')
   await m.locator('#standList .entry').first().waitFor()
   await page.waitForSelector('#museumWait',{state:'hidden'})
   await shot('home')
-  const tap=selector=>m.locator(selector).first().tap()
+  const tap=async selector=>{
+   const item=m.locator(selector).first()
+   await item.scrollIntoViewIfNeeded()
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+   await item.tap()
+  }
   const frame=page.frames().find(f=>f.url().includes('Museum.html'))
   await tap('.tg-banner')
   await shot('pilot')
@@ -34,7 +51,7 @@ const catalog=require(root+'/catalog.json')
    for(let i=0;i<4;i++){
     console.log(group,i,await frame.textContent('#labTitle'))
     assert.equal(await frame.locator('#onlineGuide').isVisible(),false)
-    assert(await frame.locator('#editorDock').evaluate(x=>x.inert))
+    await frame.waitForFunction(()=>document.querySelector('#editorDock')?.inert===true)
     await hit('pre')
     assert(!await frame.locator('#editorDock').evaluate(x=>x.inert))
     if(!group&&!i){
@@ -48,7 +65,12 @@ const catalog=require(root+'/catalog.json')
     }else if(await frame.locator('[data-op=skip]').isVisible())await tap('[data-op=skip]')
     await hit('post')
     await hit('ease')
-    await tap('#tg-check a')
+    const link=frame.locator('#tg-check a').first()
+    await link.scrollIntoViewIfNeeded()
+    const dest=await link.getAttribute('href')
+    await frame.waitForFunction(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))
+    await link.tap()
+    await frame.waitForFunction(dest=>location.hash.startsWith('#'+dest),dest,{timeout:5000})
    }
    await wait('#tg-finish')
    assert.equal(await frame.textContent('#tg-export'),'Сохранить CSV · '+['4 ответа','8 ответов','12 ответов','16 ответов'][group])
