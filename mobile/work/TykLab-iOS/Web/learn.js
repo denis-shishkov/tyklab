@@ -1,3 +1,4 @@
+import {stage,feature,hub,isFive,mountFive,stopFive,thumb} from './five.js'
 import {pilotList,journal,bindNotes,attachSamples} from './course-notes.js'
 import {mini,attachMini,instrument} from './minilabs.js'
 import {courses,countries} from './curriculum.js'
@@ -32,7 +33,7 @@ function indexPage(c,byId){
   const rows=items.map(i=>btn(key+'-'+i.id,'<small>'+i.label+'</small><span>'+i.name+'</span><b>'+(done(key,i)?'✓':'›')+'</b>','eduRow'+(i.lab?' eduPr':'')+(done(key,i)?' eduDone':''))).join('')
   return '<details class="eduGroup" '+((g===(all.find(i=>i.id===last)||resume).group)?'open':'')+'><summary><i>'+String(g+1).padStart(2,'0')+'</i><strong>'+title+'</strong><small>'+(checked+' / ')+items.length+'</small></summary><div class="eduRows">'+rows+'</div></details>'
  }).join('')
- return school+heading+pilotList(c,progress,btn)+'<input type="search" id="eduFind" aria-label="Найти тему" placeholder="Поиск по темам и номерам"><div id="eduFound" role="status"></div>'+'<div class="eduHeader"><div class="eduTag">Содержание</div>'+view+'</div>'+list+'<div class="eduNote">'+source+'<br>'+('Авторские задания ТыкЛаб. Отметка означает верный ответ в самопроверке. '+(saved?'Прогресс хранится на этом устройстве.':'Прогресс доступен только в этом сеансе.'))+'</div>'
+ return school+feature(c)+heading+pilotList(c,progress,btn)+'<input type="search" id="eduFind" aria-label="Найти тему" placeholder="Поиск по темам и номерам"><div id="eduFound" role="status"></div>'+'<div class="eduHeader"><div class="eduTag">Содержание</div>'+view+'</div>'+list+'<div class="eduNote">'+source+'<br>'+('Авторские задания ТыкЛаб. Отметка означает верный ответ в самопроверке. '+(saved?'Прогресс хранится на этом устройстве.':'Прогресс доступен только в этом сеансе.'))+'</div>'
 }
 function lesson(c,item,byId){
  const {key,all,grade,country,groups}=c
@@ -90,6 +91,7 @@ function bindQuiz(c,item){
  }
 }
 export function schoolRoute({homePage,params,byId,go}){
+ stopFive()
  const host=$('schoolMain'),back=$('eduReturn'),tab=$('schoolTab')
  const raw=new URLSearchParams(params).get(homePage?'school':'lesson')||''
  const [key,id]=raw.split('-'),c=Object.hasOwn(courses,key)?courses[key]:null
@@ -119,7 +121,21 @@ export function schoolRoute({homePage,params,byId,go}){
  progress.course=key
  if(item)progress.last[key]=id
  save()
- host.innerHTML='<div id="eduHelp" hidden><b>Вектор</b><p>'+(item?(item.lab?.tip||item.hint):'Открой тему, попробуй опыт и вернись к вопросу. Галочка отмечает верный ответ. Записи в журнале оценивай вместе с учителем.')+'</p></div>'+(item?lesson(c,item,byId):indexPage(c,byId))
+ host.innerHTML='<div id="eduHelp" hidden><b>Вектор</b><p>'+(item?(item.lab?.tip||item.hint):'Открой тему, попробуй опыт и вернись к вопросу. Галочка отмечает верный ответ. Записи в журнале оценивай вместе с учителем.')+'</p></div>'+(id==='five'?hub(c):item?lesson(c,item,byId):indexPage(c,byId))
+ if(item&&isFive(id)){
+  const old=host.querySelector('.eduLesson')
+  const more=document.createElement('details')
+  more.className='eduGroup fMore'
+  more.innerHTML='<summary>Быстрая схема и задания учебной программы</summary>'
+  host.append(more)
+  more.append(old)
+  const rating=more.querySelector('.eduRating')
+  if(rating)more.before(rating)
+  more.append(host.querySelector('.eduBack'))
+  ;(rating||more).insertAdjacentHTML('beforebegin',stage(c,id))
+  mountFive(id,()=>{progress.done[key+'-'+item.id]=true;save()})
+ }
+
  host.onclick=e=>{
   const target=e.target.closest('[data-edu]')?.dataset.edu
   if(!target||target===raw)return
@@ -127,6 +143,7 @@ export function schoolRoute({homePage,params,byId,go}){
   open(target)
  }
  document.title=(item?item.name:'Физика · '+c.grade+' класс')+' · ТыкЛаб'
+ if(id==='five'){document.title='Пять опытов · ТыкЛаб';return true}
  if(!item){
   const sections=[...host.querySelectorAll('.eduGroup')],wasOpen=sections.map(el=>el.open)
   if($('eduView')){
@@ -141,7 +158,9 @@ export function schoolRoute({homePage,params,byId,go}){
      const draw=()=>{
       if(!g.open||!g.classList.contains('eduGallery')||g.dataset.drawn)return
       g.querySelectorAll('.eduRow').forEach((el,k)=>{
-       const m=instrument(c.groups[j].items[k].id)
+       const entryId=c.groups[j].items[k].id
+       if(isFive(entryId)){el.insertAdjacentHTML('afterbegin',thumb(entryId));return}
+       const m=instrument(entryId)
        if(!m)return
        el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 300 160">'+m.draw(m.range[3])+'</svg>')
       })

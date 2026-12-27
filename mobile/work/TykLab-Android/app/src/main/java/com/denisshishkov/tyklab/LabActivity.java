@@ -14,6 +14,8 @@ import android.widget.Toast;
 
 public final class LabActivity extends Activity {
     private WebView lab;
+    private boolean started;
+    private boolean pilot() { return getPackageName().endsWith(".school"); }
     private ValueCallback<Uri[]> selectSlide;
     private byte[] pendingExport;
     private static final int PICK_SLIDE=10, SAVE_FILE=11;
@@ -71,6 +73,10 @@ public final class LabActivity extends Activity {
                 return new WebResourceResponse("text/plain","utf-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));
             }
             @Override public void onPageFinished(WebView w,String url) {
+                if (pilot() && !started && url.equals(ORIGIN+"Lab.html")) {
+                    started=true;
+                    w.evaluateJavascript("window.startFive?.()",null);
+                }
                 if (url.equals(ORIGIN+"Lab.html")) w.evaluateJavascript("window.webkit={messageHandlers:{shareLab:{postMessage:t=>LabShare.send(t)}}}",null);
             }
         });
@@ -103,6 +109,13 @@ public final class LabActivity extends Activity {
                         .setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"Поделиться измерениями")));
             }
         }, "LabShare");
+        if (pilot()) lab.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void watch(String clip,int start) {
+                runOnUiThread(() -> startActivity(new Intent()
+                    .setClassName(LabActivity.this,"com.denisshishkov.tyklab.VideoActivity")
+                    .putExtra("lesson",clip+"-"+start)));
+            }
+        }, "FivePlayer");
         lab.loadUrl(ORIGIN+"Lab.html");
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::back);
     }

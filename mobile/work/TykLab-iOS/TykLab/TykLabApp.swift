@@ -29,6 +29,10 @@ private final class ShareRelay: NSObject, WKScriptMessageHandler {
             owner?.share(text)
         case "photoLab" where text.hasPrefix("iVBORw0KGgo") && text.utf8.count < 12_000_000:
             if let data = Data(base64Encoded: text), let photo = UIImage(data: data) { owner?.share(photo) }
+        case "videoLab":
+            if let player = LessonPlayer(text), owner?.presentedViewController == nil {
+                owner?.present(UINavigationController(rootViewController: player), animated: true)
+            }
         case "onlineLab":
             guard text.range(of: "^https://tyklab[.]ru/([a-z0-9-]+/)+$", options: .regularExpression) != nil,
                   let url = URL(string: text) else { return }
@@ -69,7 +73,7 @@ private final class LabController: UIViewController, WKNavigationDelegate, UIDoc
         config.websiteDataStore = .default()
         let relay = ShareRelay()
         relay.owner = self
-        for name in ["shareLab","photoLab","onlineLab","slideLab","reportLab","notebookLab"] {
+        for name in ["videoLab","shareLab","photoLab","onlineLab","slideLab","reportLab","notebookLab"] {
             config.userContentController.add(relay, name: name)
         }
         browser = WKWebView(frame: .zero, configuration: config)
@@ -181,6 +185,10 @@ private final class LabController: UIViewController, WKNavigationDelegate, UIDoc
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView === browser, ProcessInfo.processInfo.arguments.contains("-FiveLessons") {
+            browser.evaluateJavaScript("window.startFive?.()")
+            return
+        }
         guard webView === reportView else { return }
         reportView = nil
         webView.layoutIfNeeded()
@@ -235,5 +243,63 @@ private final class LabController: UIViewController, WKNavigationDelegate, UIDoc
             popover.permittedArrowDirections = []
         }
         present(sheet, animated: true)
+    }
+}
+
+// Isolated player. Never expose the local laboratory's message handlers to third parties.
+private final class LessonPlayer: UIViewController, WKNavigationDelegate {
+    private let clip: String
+    private let offset: String
+    private var screen: WKWebView?
+    init?(_ key: String) {
+        guard ["vaqHaBCwLOE-0","eAAYlSgWMg0-95","eAAYlSgWMg0-220",
+               "PBI9RxyDpi8-420","0hFWeR8ybxs-0","CmOH3HjSQAY-0","EqpB2mqSQvY-0"].contains(key) else { return nil }
+        clip = String(key.prefix(11))
+        offset = String(key.dropFirst(12))
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Видеоурок"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "К опыту", style: .plain, target: self, action: #selector(closeVideo))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "YouTube ↗", style: .plain, target: self, action: #selector(external))
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = .all
+        let browser = WKWebView(frame: .zero, configuration: config)
+        screen = browser
+        browser.navigationDelegate = self
+        browser.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .black
+        browser.isOpaque = false
+        view.addSubview(browser)
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([browser.topAnchor.constraint(equalTo:guide.topAnchor),
+            browser.bottomAnchor.constraint(equalTo:guide.bottomAnchor),
+            browser.leadingAnchor.constraint(equalTo:guide.leadingAnchor),
+            browser.trailingAnchor.constraint(equalTo:guide.trailingAnchor)])
+        guard let app = Bundle.main.bundleIdentifier, let origin = URL(string:"https://\(app)/") else { return }
+        let html = """
+        <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+        <style>body{display:grid;place-items:center;margin:0;height:100vh;background:#091320}iframe{border:0;width:100%;height:min(100vh,max(210px,56.25vw))}</style>
+        <iframe allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/\(clip)?playsinline=1&amp;start=\(offset)"></iframe>
+        """
+        browser.loadHTMLString(html,baseURL:origin)
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let url = action.request.url
+        let local = url?.host?.lowercased() == Bundle.main.bundleIdentifier?.lowercased() || url?.absoluteString == "about:blank"
+        let embedded = action.targetFrame?.isMainFrame == false && url?.scheme == "https"
+        decisionHandler(local || embedded ? .allow : .cancel)
+    }
+    @objc private func closeVideo() {screen?.pauseAllMediaPlayback();dismiss(animated:true)}
+    @objc private func external() {
+        if let url = URL(string:"https://www.youtube.com/watch?v=\(clip)&t=\(offset)s") {
+            screen?.pauseAllMediaPlayback()
+            UIApplication.shared.open(url)
+        }
     }
 }

@@ -36,6 +36,7 @@ document.addEventListener('click',e=>{
  }
 },true)
 function museumBack(){
+ if($('fCalc')?.open){$('fCalc').close();return}
  if($('clearReport')?.open){$('clearReport').close();return}
  if($('dialog').open){$('dialog').close();return}
  if(inst.classList.contains('full')){inst.classList.remove('full');full();return}
@@ -61,6 +62,7 @@ addEventListener('message',e=>{
  if(cmd==='pause'){freezeMuseum();mobilePaused=false}
  if(cmd==='show'){
   sound.restore();mobilePaused=false;last=performance.now();lastHero=0
+  if(e.data.id==='five'){address(home,'?school=BY8-five');route();return}
   if(e.data.id==='school'){$('schoolTab').click();return}
   const d=byId.get(e.data.id)
   if(d&&d!==currentPage){address(d);route()}

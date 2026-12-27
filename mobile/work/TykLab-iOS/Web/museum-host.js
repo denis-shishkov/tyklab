@@ -31,6 +31,11 @@ export function mountMuseum({stop,choose}){
  window.receiveSlide=slide=>{if(!panel.hidden)frame?.contentWindow?.postMessage({lab:'slideData',slide},'*')}
  addEventListener('message',({source,data})=>{
   if(source!==frame?.contentWindow||!data?.lab)return
+  if(data.lab==='video20'){
+   if(!panel.hidden&&typeof data.clip==='string'&&Number.isInteger(data.start))
+    window.webkit?.messageHandlers?.videoLab?.postMessage(data.clip+'-'+data.start)
+   return
+  }
   if(data.lab==='ready'){
    clearTimeout(timer);ready=true;wait.hidden=true
    if(!panel.hidden)post('show',intended)

@@ -6,7 +6,7 @@ android {
         applicationId 'com.denisshishkov.tyklab'
         minSdk 26
         targetSdk 36
-        versionCode 19
+        versionCode 20
         versionName '1.0'
     }
     signingConfigs {
@@ -22,6 +22,12 @@ android {
     buildTypes {
         debug { applicationIdSuffix '.debug' }
         release { if (System.getenv('TYK_STORE')) signingConfig signingConfigs.upload }
+        pilot {
+            initWith release
+            applicationIdSuffix '.school'
+            versionNameSuffix '-pilot'
+            matchingFallbacks = ['release']
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

@@ -1,0 +1,9 @@
+// Reuse the full school export. Run after export19.mjs (npm run web).
+import {readFileSync as file,writeFileSync as write,mkdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const dir='../outputs/TykLab-20/'
+mkdirSync(dir,{recursive:true})
+const html=file('../outputs/TykLab-19/ТыкЛаб-Школа.html','utf8')
+const pilot=html.replace('<script>',()=>'<script>if(!location.hash)history.replaceState(null,"","#/?school=BY8-five");')
+assert(pilot!==html)
+write(dir+'ТыкЛаб-5.html',pilot)

@@ -233,6 +233,7 @@ $('plot').onclick=()=>{
 new ResizeObserver(()=>{if(s&&!$('plotArea').hidden)drawChart($('chart'),s,i)}).observe($('chart'))
 $('close').onclick=()=>$('modal').close()
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
+window.startFive=()=>museum('five')
 const museum=mountMuseum({stop,choose:j=>{if(i!==j)switchTo(j);$('dock').firstElementChild.click()}})
 $('catalog').onclick=()=>{
  modal('3D · Механика',experiments.map(({name,question,icon:k},j)=>
@@ -241,6 +242,9 @@ $('catalog').onclick=()=>{
  $('openMore').onclick=()=>museum()
  $('content').insertAdjacentHTML('beforeend','<button id="openSchool" class="option"><span>'+icon('BookOpen')+'</span><div>Школа · 7–11 классы<small>Физика по темам · Беларусь и Россия</small></div></button>')
  $('openSchool').onclick=()=>museum('school')
+ $('openSchool').insertAdjacentHTML('beforebegin','<button id="openFive" class="option"><span>'+icon('BookOpen')+'</span><div>Пять опытов с Вектором<small>8 класс · тепло, ток и зрение</small></div></button>')
+ $('openFive').onclick=()=>museum('five')
+
  experiments.forEach((_,j)=>$('lab'+j).onclick=()=>{$('modal').close();if(i!==j){switchTo(j);$('dock').firstElementChild.click()}})
 }
 $('defaults').onclick=()=>{switchTo(i,true);stage?.home()}
