@@ -1,7 +1,7 @@
 {
   "name": "tyklab-mobile-workspace",
   "private": true,
-  "version": "1.0.21",
+  "version": "1.0.22",
   "scripts": {
     "bootstrap": "node run.mjs bootstrap",
     "build": "node run.mjs build",

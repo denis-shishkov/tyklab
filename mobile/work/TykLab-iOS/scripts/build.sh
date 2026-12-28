@@ -8,7 +8,7 @@ TEAM="${TEAM_ID:-$(security find-certificate -c 'Apple Development' -p | openssl
 [[ "$TEAM" =~ ^[A-Z0-9]{10}$ ]] || { echo 'Set TEAM_ID'; exit 2; }
 ID="com.denisshishkov.tyklab"
 VERSION="${MARKETING_VERSION:-1.0}"
-NUMBER="${BUILD_NUMBER:-21}"
+NUMBER="${BUILD_NUMBER:-22}"
 [[ "$NUMBER" =~ ^[0-9]+$ && "$VERSION" =~ ^[0-9.]+$ ]] || exit 2
 out="$ROOT/dist/$VERSION-$NUMBER"
 mkdir -p "$out"

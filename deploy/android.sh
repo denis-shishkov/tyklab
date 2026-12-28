@@ -13,7 +13,7 @@ install_public(){
 }
 if [[ $# == 3 ]]; then
     [[ $(sha256sum "$2" | cut -d' ' -f1) == 5e3663fce0e8503f89d641cb68ce32aae0de95ee937c52ef6a94c89da25ec472 ]] || { echo 'Unexpected pilot APK hash' >&2; exit 1; }
-    [[ $(sha256sum "$3" | cut -d' ' -f1) == ddaa76df02bf4555dc5732a3003f13f205a945642c864e0b4a347804ccb9840e ]] || { echo 'Unexpected lessons hash' >&2; exit 1; }
+    [[ $(sha256sum "$3" | cut -d' ' -f1) == cc1a4eaa1f205d6c935a15448088d09a04d272c68e7df4d97717e649c9d4e518 ]] || { echo 'Unexpected lessons hash' >&2; exit 1; }
 elif [[ $# != 0 && $# != 1 ]]; then
     echo 'Usage: android.sh [offline.apk [pilot.apk lessons.html]]' >&2; exit 1
 fi
@@ -27,6 +27,8 @@ if [[ $# == 3 ]]; then
     install_public "$3" five-lab.html
 fi
 test -s "$dst/tyklab.apk"
+install_public statistics.js statistics.js
+install_public deploy/android/visit.html visit.html
 install_public mobile/releases/20/a30.png lamps.png
 install_public mobile/releases/21/a28.png rheostat.png
 install_public deploy/android/five.html five.html

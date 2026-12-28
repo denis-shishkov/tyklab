@@ -104,6 +104,7 @@ let currentPage,params;
 function address(d,search='',replace=false){
  const url=(fileMode?'#':'')+d.path+search;
  history[replace?'replaceState':'pushState']({visit:crypto.randomUUID?.()??Math.random().toString(36)},'',url)
+ window.dispatchEvent(new Event('tyklab-navigation'))
 }
 function describePage(d){
  currentPage=d;

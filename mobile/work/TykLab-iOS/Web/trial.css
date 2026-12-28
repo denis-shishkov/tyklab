@@ -1,0 +1,33 @@
+
+.trIntro,.trBar,.trHead,.trHelp,.trChoices>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trIntro,.trBar,.trHead{justify-content:space-between}
+.trIntro,.trBar{margin:12px 0 16px;padding:12px 15px;border:1px solid #306064;border-radius:16px;background:linear-gradient(112deg,#123440,#13263e)}
+.trIntro strong{font-size:17px}
+.trIntro small,.trRow small,.trMsg,.trWarning{display:block;color:#b9daef;font-size:13px;line-height:1.55}
+.trIntro>div{flex:1 1 190px}
+.trBar b{font-size:14px;font-variant-numeric:tabular-nums}
+.trBar i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#76e3c2;margin-right:4px}
+#schoolMain .fv :is(.trIntro,.trBar,.trHead,.trHelp,.trSurvey,#trModal) button,#schoolMain .fv button.trMini{font:700 14px/1.35 Manrope,sans-serif;min-height:42px}
+#schoolMain .fv button.trMini{background:transparent;color:var(--mid);padding:4px 8px;min-height:34px;margin:-4px 0 9px auto;border:1px solid var(--edge)}
+#schoolMain .fv .trIntro button,#schoolMain #trModal .trMain{color:#092637;background:#89e9de;border-color:transparent}
+#schoolMain #trModal button:is(.trMain,.trWide,.trPast,.trDelete){width:100%;margin:9px 0}
+#schoolMain #trModal .trPast{text-align:left}
+#schoolMain #trModal button.trDelete{color:#ffb5a3;background:transparent}
+#schoolMain .fv .trHelp button{flex:1 1 112px;padding:7px 4px}
+#schoolMain .fv .trHelp button:first-child{color:#ffd49b;background:#392d29;border-color:#805738}
+.trHelp{margin-top:8px}
+.fv #trTip{color:#a7ece5;font-size:14px;margin:9px 0}
+.trWarning:not(:empty){color:#ffce86;margin:7px 0}
+.trHead{border-bottom:1px solid #385366;padding-bottom:10px;margin-bottom:12px}
+.fv #trModal{--accent:#8de9db;max-height:85vh;max-height:85dvh;overscroll-behavior:contain}
+.fv #trModal p{font-size:15px;line-height:1.52}
+.fv #trModal h3{margin-top:18px}
+.trStats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}
+.trStats span{display:grid;text-align:center;border-radius:11px;padding:9px 1px;color:#c3d9ea;background:#182f48;font-size:clamp(10px,2.65vw,12px);overflow-wrap:anywhere}
+.trStats b{font-size:20px;color:var(--accent)}
+.trRow{padding:10px 0;border-bottom:1px solid #29415b}
+.trSurvey{margin:16px 0;border-top:1px solid #29415b;padding-top:14px}
+.trChoices{border:0;padding:0;margin:0 0 16px}
+.trChoices legend{font-weight:750;margin:0 0 8px;font-size:15px}
+#schoolMain .fv .trChoices button{flex:auto;padding:7px}
+@media(max-width:480px){.trIntro button{flex:1 1 100%}.trBar{padding:7px}.trBar b{font-size:12px}#schoolMain .fv .trBar button{padding:6px;font-size:12px}.fv #trModal{padding:14px}}

@@ -1,3 +1,4 @@
+import {bindTrial} from './trial-panel.js'
 import {stage,feature,hub,isFive,mountFive,stopFive,thumb} from './five.js'
 import {pilotList,journal,bindNotes,attachSamples} from './course-notes.js'
 import {mini,attachMini,instrument} from './minilabs.js'
@@ -122,6 +123,8 @@ export function schoolRoute({homePage,params,byId,go}){
  if(item)progress.last[key]=id
  save()
  host.innerHTML='<div id="eduHelp" hidden><b>Вектор</b><p>'+(item?(item.lab?.tip||item.hint):'Открой тему, попробуй опыт и вернись к вопросу. Галочка отмечает верный ответ. Записи в журнале оценивай вместе с учителем.')+'</p></div>'+(id==='five'?hub(c):item?lesson(c,item,byId):indexPage(c,byId))
+ const refreshTrial=()=>schoolRoute({homePage,params,byId,go})
+ if(id==='five')bindTrial(host.querySelector('#fiveHome'),null,refreshTrial)
  if(item&&isFive(id)){
   const old=host.querySelector('.eduLesson')
   const more=document.createElement('details')
@@ -133,7 +136,7 @@ export function schoolRoute({homePage,params,byId,go}){
   if(rating)more.before(rating)
   more.append(host.querySelector('.eduBack'))
   ;(rating||more).insertAdjacentHTML('beforebegin',stage(c,id))
-  mountFive(id,()=>{progress.done[key+'-'+item.id]=true;save()})
+  mountFive(id,()=>{progress.done[key+'-'+item.id]=true;save()},refreshTrial)
  }
 
  host.onclick=e=>{

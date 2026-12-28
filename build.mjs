@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 const req=createRequire(import.meta.url);
 const file=x=>fs.readFileSync(x,'utf8'), bytes=x=>fs.readFileSync(x).toString('base64');
-const result=await build({entryPoints:['app.js'],bundle:true,loader:{'.wav':'binary'},format:'iife',write:false,minify:true,legalComments:'inline',target:'es2021'});
+const result=await build({entryPoints:['app.js'],footer:{js:file('statistics.js')},bundle:true,loader:{'.wav':'binary'},format:'iife',write:false,minify:true,legalComments:'inline',target:'es2021'});
 let fonts='',licenses='';
 for(let pkg of ['three','lucide','@fontsource-variable/manrope']){
  let dir=path.dirname(req.resolve(pkg));

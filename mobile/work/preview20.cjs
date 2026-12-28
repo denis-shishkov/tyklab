@@ -2,7 +2,7 @@ const {webkit}=require('playwright-core')
 ;(async()=>{
  const b=await webkit.launch()
  try{
-  const path='../outputs/TykLab-21/'
+  const path='../outputs/TykLab-22/'
   const url=require('url').pathToFileURL(path+'ТыкЛаб-10.html').href
   const p=await b.newPage({viewport:{width:1080,height:950},hasTouch:true,isMobile:true})
   const shot=id=>p.screenshot({path:path+id+'.png'})

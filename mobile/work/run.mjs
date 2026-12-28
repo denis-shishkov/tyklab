@@ -37,19 +37,19 @@ const stages={
   for(const f of ['export19','export20','interactive19','map19','senior19'])node(f+'.mjs')
  },
  ui(){
-  for(const test of ['test20','all19','bench19','preview19','verify-interactive19','check-course19','verify-map19'])node(test+'.cjs')
+  for(const test of ['test20','test-trial22','all19','bench19','preview19','verify-interactive19','check-course19','verify-map19'])node(test+'.cjs')
   for(const path of roots)node('course19.cjs','.',{LAB_ROOT:resolve(path)})
  },
  regression(){
   for(const path of roots)for(const test of ['qa19','verify-labs','sequence15','extras15','tour10','notebook10'])node(test+'.cjs','.',{LAB_ROOT:resolve(path)})
  },
  verify(){
-  const baseline=JSON.parse(readFileSync('../releases/21/assets.json','utf8'))
+  const baseline=JSON.parse(readFileSync('../releases/22/assets.json','utf8'))
   for(const [root,files] of Object.entries(baseline)){
    assert.deepEqual(readdirSync(root).sort(),Object.keys(files).sort())
    for(const [f,digest] of Object.entries(files))assert.equal(createHash('sha256').update(readFileSync(root+'/'+f)).digest('hex'),digest,root+'/'+f)
   }
-  console.log('Build 21 assets match the APK and iOS simulator app')
+  console.log('Build 22 assets match the APK and iOS simulator app')
  }
 }
 const cmd=process.argv[2]

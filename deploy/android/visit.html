@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow"><title>ТыкЛаб</title>
+</head><body><script>
+/* Separate origin. Read only a single allowlisted section from the consenting parent.
+   No form access, history listener, tracking on lessons, or cross-session participant key. */
+(()=>{
+ const site='https://tyklab.ru'
+ const sections={'/':'Музей','/about/':'О музее','/five/':'Подборка','/android/':'Android'}
+ function load(src){
+  const script=document.createElement('script')
+  script.async=true;script.src=src;script.referrerPolicy='no-referrer'
+  document.head.append(script)
+ }
+ function visit(e){
+  if(window===parent||e.source!==parent||e.origin!==site)return
+  const path=e.data?.visit
+  if(typeof path!=='string'||!Object.hasOwn(sections,path))return
+  window.removeEventListener('message',visit)
+  const title='ТыкЛаб · '+sections[path],url=site+path
+  const ga='G-FP6ZMP28ZS',ya=116113318
+  window.dataLayer=[]
+  function gtag(){window.dataLayer.push(arguments)}
+  gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'})
+  gtag('js',new Date())
+  gtag('config',ga,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:0,cookie_update:false,page_referrer:'',page_location:url,page_title:title})
+  gtag('event','page_view',{send_to:ga,page_location:url,page_title:title,page_referrer:''})
+  load('https://www.googletagmanager.com/gtag/js?id='+ga)
+  const ym=window.ym=function(){(ym.a=ym.a||[]).push(arguments)}
+  ym.l=Date.now()
+  ym(ya,'init',{defer:true,clickmap:false,trackLinks:false,webvisor:false,accurateTrackBounce:false,trackHash:false,ecommerce:false,params:{},url,referrer:''})
+  ym(ya,'hit',url,{title,referer:''})
+  load('https://mc.yandex.ru/metrika/tag.js?id='+ya)
+ }
+ window.addEventListener('message',visit)
+})()
+</script></body></html>

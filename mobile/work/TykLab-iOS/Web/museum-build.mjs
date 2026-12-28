@@ -130,7 +130,7 @@ export async function museumBuild(out,flatIDs,fonts,licenses){
  layout=replace(layout,'<div id="mode"></div>','<div id="mode"></div><button id="onlineGuide">Открыть Вектора онлайн ↗</button>')
  layout=replace(layout,'<div class="crumbs">','<div class="crumbs"><button id="labTwin" hidden>3D</button>')
  const css=fonts.replaceAll("'Manrope Variable'","Manrope").replaceAll('"Manrope Variable"','Manrope')+
- '.land,.art{background-image:url(atlas.png)}.avatar,.figure{background-image:url(vector.png)}'+styles.map(f=>read('Museum/'+f)).join('\n')+read('museum-mobile.css')+read('school.css')+read('school-math.css')+read('learn.css')+read('five.css')
+ '.land,.art{background-image:url(atlas.png)}.avatar,.figure{background-image:url(vector.png)}'+styles.map(f=>read('Museum/'+f)).join('\n')+read('museum-mobile.css')+read('school.css')+read('school-math.css')+read('learn.css')+read('five.css')+read('trial.css')
  const doc='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description"><meta name="robots"><link rel="canonical"><title>ТыкЛаб · Музей</title><style>'+css+'</style></head><body>'+layout+'<script defer src="museum.js"></script></body></html><!--'+licenses.replaceAll('--','—')+'-->'
  writeFileSync(out+'/Museum.html',doc)
  writeFileSync(out+'/museum.js',result.outputFiles[0].text)

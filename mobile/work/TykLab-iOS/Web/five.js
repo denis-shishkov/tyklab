@@ -2,9 +2,17 @@ import {topics,order} from './five-topics.js'
 import {fresh,models,clamp,touch} from './five-model.js'
 import {art,fmt} from './five-art.js'
 
-const states={},statuses={}
-const ratings=['Всё понятно','Трудно управлять','Неясно почему']
+import {active,record,ratings} from './trial-data.js'
+import {bindTrial,unbindTrial} from './trial-panel.js'
+const ordinary={states:{},statuses:{}}
+let sandbox,sessionCode
+function scope(){
+ if(!active){sandbox=null;sessionCode=null;return ordinary}
+ if(sessionCode!==active.id){sessionCode=active.id;sandbox={states:{},statuses:{}}}
+ return sandbox
+}
 function response(id){
+ if(active)return ratings[active.rows[id]?.rating]||''
  try{return ratings[Number.parseInt(localStorage.getItem('tyklab.five.rate.'+id),10)]||''}catch{return ''}
 }
 const sig=(x,d=1)=>(x>0?'+':'')+fmt(x,d)
@@ -111,6 +119,7 @@ export function feature(c){
  return `<button class="fvInvite" data-edu="${c.country}8-five">${icon}<span><b>Десять опытов с Вектором</b><small>Тепло, заряды, ток, магниты и зрение · 8 класс</small></span><strong>›</strong></button>`
 }
 export function hub(c){
+ const {statuses}=scope()
  return `<div class="fv" id="fiveHome"><button class="fBack" data-edu="${c.key}">‹ Все темы · 8 класс</button>
  <div class="fEyebrow">Лаборатория Вектора</div><h1>Десять опытов</h1>
  <p>Выбери вопрос. Сделай прогноз, проверь его на установке и попробуй объяснить результат.</p>
@@ -158,14 +167,15 @@ export function stage(c,id){
  <p id="fAnswer" role="status"></p>
  <div class="fRating"><h3>Как прошёл опыт?</h3>
  <div class="fActions">${ratings.map((x,j)=>pill('rate'+j,x)).join('')}</div>
- <small>Ответ виден на этом устройстве в списке опытов.</small></div><button class="fNext" data-edu="${next?keyFor(c,next)+'-'+next:c.country+'8-five'}">${next?'Дальше · '+topics[next].title+' →':'К списку опытов →'}</button></section>
+ <small>${active?'Ответ попадёт в отчёт этой пробы.':'Ответ виден на этом устройстве в списке опытов.'}</small></div><button class="fNext" data-edu="${next?keyFor(c,next)+'-'+next:c.country+'8-five'}">${next?'Дальше · '+topics[next].title+' →':'К списку опытов →'}</button></section>
  <dialog id="fCalc"><div class="fCap"><strong>Расчёт</strong>${pill('close','Закрыть ×')}</div><div class="fMath"></div></dialog>
  </article>`
 }
 let cleanup=()=>{}
-export function stopFive(){cleanup();cleanup=()=>{}}
-try{for(const id of order)if(localStorage.getItem('tyklab.five.'+id)==='ok')statuses[id]={passed:true}}catch{}
-export function mountFive(id,onPass){
+export function stopFive(){unbindTrial();cleanup();cleanup=()=>{}}
+try{for(const id of order)if(localStorage.getItem('tyklab.five.'+id)==='ok')ordinary.statuses[id]={passed:true}}catch{}
+export function mountFive(id,onPass,refresh){
+ const {states,statuses}=scope()
  const root=document.querySelector('#fiveLesson'),t=topics[id]
  const $=q=>root.querySelector(q),all=q=>[...root.querySelectorAll(q)]
  const button=name=>$('button[data-action="'+name+'"]')
@@ -243,6 +253,7 @@ export function mountFive(id,onPass){
    a28:'Положения разные, а в цепи каждый раз 4 м обмотки. Ток одинаковый.',
    a35:'Обе перемены вернули красный конец на 45° к западу от севера.',
    a11:'Масса воды растёт при тех же 0 °C.',a8:'При подогреве снизу температуры слоёв ближе.',a29:'При тех же 12 Ом ток вырос с 0,25 до 0,5 А.',a30:'У второй лампы есть независимый путь.',b51:'Для 25 см понадобилось ещё 4 дптр аккомодации.'}
+  if(active&&met&&!active.rows[id]?.goal)record('goal')
   $('#fObservation').textContent=insight(id,s,a)
   $('#fEvidence').textContent=met?'✓ '+findings[id]:'Задача · '+prompts[id]
   $('#fEvidence').classList.toggle('met',met)
@@ -317,7 +328,7 @@ export function mountFive(id,onPass){
    all('.fPredict button').forEach((x,j)=>x.setAttribute('aria-pressed',j===n))
   }
   if(k.startsWith('rate')){
-   try{localStorage.setItem('tyklab.five.rate.'+id,n)}catch{$('.fRating small').textContent='Не удалось сохранить ответ на устройстве.'}
+   if(!active)try{localStorage.setItem('tyklab.five.rate.'+id,n)}catch{$('.fRating small').textContent='Не удалось сохранить ответ на устройстве.'}
    all('.fRating button').forEach((el,j)=>el.setAttribute('aria-pressed',j===n))
    return
   }
@@ -325,7 +336,8 @@ export function mountFive(id,onPass){
    const ok=n===t.check[2]
    all('.fOptions button').forEach((x,j)=>x.dataset.result=j===n?ok?'yes':'no':'')
    $('#fAnswer').textContent=(ok?'Верно! ':'Сверь с опытом. ')+(ok?t.check[3]:t.hints?.[n]??t.check[3])
-   if(ok){st.passed=true;try{localStorage.setItem('tyklab.five.'+id,'ok')}catch{};onPass()}
+   if(ok)st.passed=true
+   if(ok&&!active){try{localStorage.setItem('tyklab.five.'+id,'ok')}catch{};onPass()}
    return
   }
   if(k==='play'){
@@ -428,5 +440,6 @@ export function mountFive(id,onPass){
  if(rated)action('rate'+ratings.indexOf(rated))
  if(typeof st.guess==='number')action('guess'+st.guess)
  if(st.passed)$('#fAnswer').textContent='Этот вопрос уже решён ✓'
+ bindTrial(root,id,refresh,stop)
  update();animate()
 }
