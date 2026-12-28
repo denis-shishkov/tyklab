@@ -1,4 +1,7 @@
-import {topics,order} from './five-topics.js'
+import {topics as ten} from './five-topics.js'
+import {optics} from './optic-topics.js'
+export const topics={...ten,...optics}
+const order=Object.keys(topics)
 
 // Closed vocabulary. Never record names, form contents, URLs, absolute times or device IDs.
 export const ratings=['Всё понятно','Трудно управлять','Неясно почему']
@@ -26,7 +29,7 @@ export function archive(){
    if(!key.startsWith(prefix)||!validKey(key.slice(prefix.length)))continue
    try{
     const row=JSON.parse(localStorage.getItem(key))
-    if(row?.id===key.slice(prefix.length)&&row.id!==active?.id&&row.version===22&&row.rows&&Object.keys(row.rows).every(id=>order.includes(id)))all.push(row)
+    if(row?.id===key.slice(prefix.length)&&row.id!==active?.id&&[22,23].includes(row.version)&&row.rows&&Object.keys(row.rows).every(id=>order.includes(id)))all.push(row)
    }catch{}
   }
  }catch{}
@@ -35,7 +38,7 @@ export function archive(){
 export function start(){
  if(active)return
  const id=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
- active={id,version:22,rows:{},finished:false}
+ active={id,version:23,rows:{},finished:false}
  store()
 }
 export function remove(id){
@@ -117,8 +120,14 @@ export function record(event,value,extra){
  flush(true)
  const at=Math.round(r.ms/1000)
  switch(event){
+ case 'reading':
+  r.samples??={}
+  r.samples[value]=extra;break
+ case 'word':
+  r.words??={}
+  r.words[value]=(r.words[value]||0)+1;break
  case 'guess':
-  if(!r.guesses){r.first=value;r.firstSec=at;r.late=!!(r.changes||r.attempts||r.explain||r.guide||r.clips||r.math||r.goal)}
+  if(!r.guesses){r.first=value;r.firstSec=at;r.late=!!(r.words||r.changes||r.attempts||r.explain||r.guide||r.clips||r.math||r.goal)}
   r.last=value;r.guesses++;break
  case 'check':
   if(!r.attempts){r.firstCheck=value;r.firstCheckSec=at}
@@ -160,6 +169,8 @@ function cells(s,id){
  'До верного ответа':when(r.solvedSec),'Подсказки Вектора':r.guide,'Открытия разбора':r.explain,'Расчёты':r.math,
  'Сравнения':r.compare,'Вкладка видео':r.video,'Нажатия на видео':r.clips,
  'Как прошёл опыт':ratings[r.rating],'Интерес из 5':r.interest,'Как работали':supports[r.support],'Что помогло':helpful[r.helpful],
+ 'Измерения линз':Object.values(r.samples||{}).join(' / ')||'—',
+ 'Словарь':Object.entries(r.words||{}).map(([k,v])=>k+' × '+v).join(', ')||'—',
  'Мне непонятно':r.trouble,'Отметки':r.flags.map(f=>when(f.at)+' · '+reasons[f.value]+' · '+f.view).join(' / ')+(r.trouble>30?' (первые 30)':'')||'—'
  }
 }
@@ -173,7 +184,7 @@ export function report(s,format){
  const [visits,goals,solved,flags]=stats(s)
  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>ТыкЛаб · Проба '+safe(s.id)+'</title>'+
  '<style>body{font:16px/1.5 system-ui;color:#18324b;max-width:760px;margin:auto;padding:20px}header{background:#12263e;color:white;border-radius:20px;padding:20px}h1{font-size:26px;margin:6px 0}h2{border-top:4px solid #23b0a7;padding-top:12px}dl{margin:0}div{padding:7px;display:grid;grid-template-columns:42% 1fr;border-bottom:1px solid #dde6ef;gap:12px;break-inside:avoid;overflow-wrap:anywhere}dt{color:#53647b}dd{margin:0;font-weight:600}small{display:block;color:#546782;margin:14px 0}b{color:#8df2dc}article{margin-top:24px}@media print{article+article{break-before:page}header{background:white;color:black}}</style></head><body>'+
- '<header>ТыкЛаб / 8 класс · сборка 22<h1>Проба '+safe(s.id)+'</h1>Открыто <b>'+visits+'</b> · Действия выполнены <b>'+goals+'</b> · Есть верный ответ <b>'+solved+'</b> · Затруднения <b>'+flags+'</b></header>'+
+ '<header>ТыкЛаб / 8 класс · сборка '+s.version+'<h1>Проба '+safe(s.id)+'</h1>Открыто <b>'+visits+'</b> · Действия выполнены <b>'+goals+'</b> · Есть верный ответ <b>'+solved+'</b> · Затруднения <b>'+flags+'</b></header>'+
  '<small>Время приблизительное, по каждому опыту суммарно. Паузы, скрытый экран и часть бездействия дольше 90 с исключены. Нажатие на видео не подтверждает просмотр. Прочерк означает отсутствие ответа. Первый прогноз и последний ответ относятся к разным вопросам.</small>'+
  rows.map((r,i)=>'<article><h2>'+(i+1)+'. '+safe(r['Опыт'])+'</h2><dl>'+Object.entries(r).slice(3).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+safe(v)+'</dd></div>').join('')+'</dl></article>').join('')+'</body></html>'
 }

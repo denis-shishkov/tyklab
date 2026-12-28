@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {webkit}=require('playwright-core')
-const url=require('node:url').pathToFileURL('../outputs/TykLab-22/ТыкЛаб-10.html').href
+const url=require('node:url').pathToFileURL('../outputs/TykLab-23/ТыкЛаб-10.html').href
 ;(async()=>{
  const b=await webkit.launch()
  try{

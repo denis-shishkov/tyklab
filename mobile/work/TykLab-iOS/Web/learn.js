@@ -1,3 +1,7 @@
+import {dictionary} from './optic-dictionary.js'
+import {optics} from './optic-topics.js'
+import {active as trial} from './trial-data.js'
+import {promo,overview,preview,station,mountOptic,stopOptics,isOptic} from './optics.js'
 import {bindTrial} from './trial-panel.js'
 import {stage,feature,hub,isFive,mountFive,stopFive,thumb} from './five.js'
 import {pilotList,journal,bindNotes,attachSamples} from './course-notes.js'
@@ -26,15 +30,15 @@ function indexPage(c,byId){
  const school='<div class="eduSelect"><div aria-label="Страна">'+Object.keys(countries).map(k=>select(k+grade,countries[k])).join('')+'</div><div aria-label="Класс">'+[7,8,9,10,11].map(n=>select(country+n,n)).join('')+'</div></div>'
  const labs=all.filter(i=>i.lab).length
  const subtitle=grade<9?'Опытов в темах · '+all.filter(i=>instrument(i.id)).length+'　Расчётов · '+labs:'Занятий · '+all.length+'　Практикумов · '+labs
- const next='<div class="eduTrack"><progress max="'+all.length+'" value="'+count+'"></progress><span>Решено '+count+' из '+all.length+'</span></div>'+btn(key+'-'+resume.id,'<span>'+(count===all.length?'Повторить':last||count?'Продолжить':'Начать')+' · '+resume.label+'</span><strong>'+resume.name+' →</strong>','eduStart')
+ const next='<div class="eduTrack"><progress max="'+all.length+'" value="'+count+'"></progress><span>Решено '+count+' из '+all.length+'</span></div>'+btn(key+'-'+resume.id+(key==='BY8'&&resume.id==='b51'?'-optics':''),'<span>'+(count===all.length?'Повторить':last||count?'Продолжить':'Начать')+' · '+resume.label+'</span><strong>'+(key==='BY8'&&isOptic(resume.id)?optics[resume.id].title:resume.name)+' →</strong>','eduStart')
  const heading='<div class="eduHero">'+hero+'<div class="eduTag">Школа '+(by?'РБ':'РФ')+' / '+(by?'Учебный курс':'Базовый курс')+'</div><h1>Физика · '+grade+' класс</h1><p>'+subtitle+'</p>'+next+'</div>'
  const view=grade<9?'<div id="eduView" role="group" aria-label="Вид содержания"><button>Список</button><button>С рисунками</button></div>':''
  const list=groups.map(({title,items},g)=>{
   const checked=items.filter(i=>done(key,i)).length
-  const rows=items.map(i=>btn(key+'-'+i.id,'<small>'+i.label+'</small><span>'+i.name+'</span><b>'+(done(key,i)?'✓':'›')+'</b>','eduRow'+(i.lab?' eduPr':'')+(done(key,i)?' eduDone':''))).join('')
+  const rows=items.map(i=>btn(key+'-'+i.id+(key==='BY8'&&i.id==='b51'?'-optics':''),'<small>'+i.label+'</small><span>'+(key==='BY8'&&isOptic(i.id)?optics[i.id].title:i.name)+'</span><b>'+(done(key,i)?'✓':'›')+'</b>','eduRow'+(i.lab?' eduPr':'')+(done(key,i)?' eduDone':''))).join('')
   return '<details class="eduGroup" '+((g===(all.find(i=>i.id===last)||resume).group)?'open':'')+'><summary><i>'+String(g+1).padStart(2,'0')+'</i><strong>'+title+'</strong><small>'+(checked+' / ')+items.length+'</small></summary><div class="eduRows">'+rows+'</div></details>'
  }).join('')
- return school+feature(c)+heading+pilotList(c,progress,btn)+'<input type="search" id="eduFind" aria-label="Найти тему" placeholder="Поиск по темам и номерам"><div id="eduFound" role="status"></div>'+'<div class="eduHeader"><div class="eduTag">Содержание</div>'+view+'</div>'+list+'<div class="eduNote">'+source+'<br>'+('Авторские задания ТыкЛаб. Отметка означает верный ответ в самопроверке. '+(saved?'Прогресс хранится на этом устройстве.':'Прогресс доступен только в этом сеансе.'))+'</div>'
+ return school+feature(c)+(grade===8||key==='RU9'?promo(key!=='BY8'):'')+heading+pilotList(c,progress,btn)+'<input type="search" id="eduFind" aria-label="Найти тему" placeholder="Поиск по темам и номерам"><div id="eduFound" role="status"></div>'+'<div class="eduHeader"><div class="eduTag">Содержание</div>'+view+'</div>'+list+'<div class="eduNote">'+source+'<br>'+('Авторские задания ТыкЛаб. Отметка означает верный ответ в самопроверке. '+(saved?'Прогресс хранится на этом устройстве.':'Прогресс доступен только в этом сеансе.'))+'</div>'
 }
 function lesson(c,item,byId){
  const {key,all,grade,country,groups}=c
@@ -92,8 +96,10 @@ function bindQuiz(c,item){
  }
 }
 export function schoolRoute({homePage,params,byId,go}){
+ stopOptics()
  stopFive()
  const host=$('schoolMain'),back=$('eduReturn'),tab=$('schoolTab')
+ host._stopTerms?.()
  const raw=new URLSearchParams(params).get(homePage?'school':'lesson')||''
  const [key,id]=raw.split('-'),c=Object.hasOwn(courses,key)?courses[key]:null
  const active=!!(homePage&&c),item=c?.all.find(i=>i.id===id)
@@ -119,12 +125,52 @@ export function schoolRoute({homePage,params,byId,go}){
  }
  $('home').hidden=true
  $('homeTab').classList.remove('active')
- progress.course=key
- if(item)progress.last[key]=id
- save()
+ if(!trial){
+  progress.course=key
+  if(item)progress.last[key]=id
+  save()
+ }
  host.innerHTML='<div id="eduHelp" hidden><b>Вектор</b><p>'+(item?(item.lab?.tip||item.hint):'Открой тему, попробуй опыт и вернись к вопросу. Галочка отмечает верный ответ. Записи в журнале оценивай вместе с учителем.')+'</p></div>'+(id==='five'?hub(c):item?lesson(c,item,byId):indexPage(c,byId))
  const refreshTrial=()=>schoolRoute({homePage,params,byId,go})
- if(id==='five')bindTrial(host.querySelector('#fiveHome'),null,refreshTrial)
+ 
+ const opId=key==='BY8'?(raw==='BY8-b51-optics'?'eye':isOptic(id)?id:null):null
+ if(key==='BY8'&&(id==='optics'||opId)){
+  const guide=$('eduHelp')
+  host.replaceChildren(guide)
+  host.insertAdjacentHTML('beforeend',opId?station(opId):overview(progress))
+  guide.querySelector('p').textContent=opId?optics[opId].hint:'Выбирай любую карточку. В опыте открой подчёркнутое слово, чтобы проверить его на маленькой модели.'
+  if(opId){
+   const oldJournal=journal(c,item,progress,btn)
+   if(!trial&&oldJournal){
+    const box=document.createElement('div')
+    box.innerHTML=oldJournal
+    if(id==='b49'){
+     const pilot=box.querySelector('.eduRating')
+     if(pilot){
+      pilot.querySelector('.eduTag').textContent='Линза и фокус'
+      pilot.querySelector('.eduNav').textContent='К итогам мини-маршрута'
+      host.querySelector('.fRating').replaceWith(pilot)
+     }
+    }
+    if(id==='l7'||id==='z22'){
+     const summary=box.querySelector('summary')
+     if(summary)summary.firstChild.textContent=id==='l7'?'Прежний журнал предмета и экрана · ':'Прежний журнал преломления · '
+    }
+    host.append(box)
+    bindNotes(c,item,progress,save)
+    if(['l7','z22'].includes(id)&&![...box.querySelectorAll('[data-note]')].some(el=>el.value))box.remove()
+   }
+   mountOptic(opId,progress,save,refreshTrial)
+  }else bindTrial($('opHome'),null,refreshTrial)
+  host.onclick=e=>{const target=e.target.closest('[data-edu]')?.dataset.edu;if(target&&target!==raw)open(target)}
+  dictionary(host)
+  document.title=(opId?optics[opId].title:'Геометрическая оптика')+' · ТыкЛаб'
+  return true
+ }
+ if(id==='five'){
+  host.querySelector('#fiveHome p').insertAdjacentHTML('afterend',promo(key!=='BY8'))
+  bindTrial(host.querySelector('#fiveHome'),null,refreshTrial)
+ }
  if(item&&isFive(id)){
   const old=host.querySelector('.eduLesson')
   const more=document.createElement('details')
@@ -162,6 +208,7 @@ export function schoolRoute({homePage,params,byId,go}){
       if(!g.open||!g.classList.contains('eduGallery')||g.dataset.drawn)return
       g.querySelectorAll('.eduRow').forEach((el,k)=>{
        const entryId=c.groups[j].items[k].id
+       if(key==='BY8'&&(isOptic(entryId)||entryId==='b51')){el.insertAdjacentHTML('afterbegin',preview(entryId==='b51'?'eye':entryId));return}
        if(isFive(entryId)){el.insertAdjacentHTML('afterbegin',thumb(entryId));return}
        const m=instrument(entryId)
        if(!m)return
@@ -182,7 +229,7 @@ export function schoolRoute({homePage,params,byId,go}){
     let n=0
     g.querySelectorAll('.eduRow').forEach((el,k)=>{
      const entry=c.groups[j].items[k]
-     el.hidden=!normalize([c.groups[j].title,entry.name,instrument(entry.id)?.title,entry.ref,entry.label,entry.body,entry.task].join(' ')).includes(term)
+     el.hidden=!normalize([c.groups[j].title,entry.name,key==='BY8'&&isOptic(entry.id)?optics[entry.id].title:null,instrument(entry.id)?.title,entry.ref,entry.label,entry.body,entry.task].join(' ')).includes(term)
      if(!el.hidden)n++
     })
     g.hidden=!n
@@ -192,6 +239,9 @@ export function schoolRoute({homePage,params,byId,go}){
    $('eduFound').textContent=term?'Найдено · '+matches:''
   }
  }
- if(item){bindQuiz(c,item);attachMini(id,c.key);bindNotes(c,item,progress,save);attachSamples(item)}
+ if(item){
+  if(id==='b51')host.querySelector('.fTop')?.insertAdjacentHTML('afterend','<div class="opTerms"><button data-term="power">Словарь · оптическая сила</button><button data-edu="BY8-b51-optics">Глаз и очки · маршрут оптики →</button></div>')
+  dictionary(host)
+  bindQuiz(c,item);attachMini(id,c.key);bindNotes(c,item,progress,save);attachSamples(item)}
  return true
 }

@@ -1,3 +1,5 @@
+import {relay} from './optic-model.js'
+const periscope=p=>relay(p.a,p.b,320,70,180,56,557,35)
 import {exhibit as E,field as F,choice as C,sin,cos,tan,asin,acos,atan,atan2,PI,sqrt,abs,hypot,min,max,round,floor,exp,log,pow,tau,D,G,clamp,range,gold,ice,green,red,white,muted,dark,violet,blue,fmt as f} from './exhibit.js'
 
 function drop(b,n){
@@ -100,7 +102,7 @@ export const rays=[
  focus(63),focus(64),
  E(65,'Перископ',{a:F('Верхнее зеркало',45,30,60,1,'°'),b:F('Нижнее зеркало',45,30,60,1,'°'),eye:C('Ракурс','Разрез|Окуляр')},'Отклонение, °|Промах, см|В окуляре, 1/0',
  'Δ = 2(β − α) = @A°|x ≈ 20 tan(2α − 90°) ≈ @B см',
- p=>{const a=2*(p.b-p.a),x=20*tan((2*p.a-90)*D);return [a,x,+(abs(x)<4&&abs(a)<12)]},
+ p=>{const a=periscope(p);return [a.out,20*tan((2*p.a-90)*D),+a.ok]},
  ({space,label,ring,dot,arrow},p,v)=>{
   if(p.eye){ring(320,164,137,muted,10);dot(320,164,127,dark);if(v[2])arrow(318+v[0]*5,223,318+v[0]*5,90,green,13);else label('Луч не попал',320,166,gold);return}
   space(({rod,block})=>{
@@ -109,11 +111,11 @@ export const rays=[
    for(const [a,y] of [[p.a,70],[p.b,250]]){
     const o=block([320,y,0],112,7,48,ice);if(o)o.rotation.z=-a*D
    }
-   const x=320-9*v[1];rod([320,70,0],[x,250,0],3,gold)
-   if(abs(v[1])<4)rod([x,250,0],[x+220,250+220*tan(v[0]*D),0],3,gold)
+   const {x,y,hit,ey}=periscope(p);rod([320,70,0],hit?[x,y,0]:[320-12*v[1],310,0],3,gold)
+   if(hit)rod([x,y,0],[557,ey,0],3,gold)
    block([557,250,0],9,70,44,green)
   })
- },{space:true,buttons:{'Выровнять':{a:45,b:45}},note:'Два плоских зеркала с перепадом 20 см. В модели попадание оценивается по сдвигу в плоскости нижнего центра и угловому допуску.'}),
+ },{space:true,buttons:{'Выровнять':{a:45,b:45}},note:'Два плоских зеркала с перепадом 20 см. Промах измеряется на высоте центра второго зеркала. Для попадания нужны отражение от самого зеркала и выход в зелёное окно. Угол вычислен для двух отражений.'}),
  E(66,'Световод',{r:F('Радиус изгиба',6,2,20,.5,'см'),n:F('Оболочка',1.33,1,1.49,.01)},'Падение, °|Критический, °|Внутри, 1/0',
  'sin i = [R;R + 0,5]|iкр = arcsin [@n;1,5]|i ≈ @A°',
  p=>{const a=asin(p.r/(p.r+.5)),b=asin(p.n/1.5);return [a/D,b/D,+(a>b)]},

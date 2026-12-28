@@ -1,0 +1,99 @@
+.op,.opDict{--accent:#8beee2;--sky:#a5dcff;--edge:#2b4662;--mid:#b3cae2}
+.op h1{font-size:clamp(28px,4vw,40px)}
+#schoolMain .opPromo{box-sizing:border-box;display:flex;align-items:center;width:100%;text-align:left;gap:14px;padding:10px 16px 10px 8px;border:1px solid #386780;border-radius:20px;margin:10px 0 18px;background:linear-gradient(115deg,#112842,#19334a 72%,#182b4f);color:#e8f6ff}
+.opPromo b,.opPromo small,.opDeck strong,.opDeck span,.opDeck small{display:block}
+.opPromo b{font-size:17px}
+.opPromo small,.opDeck small,.opCard small,.opRig small{color:#92dedd;font-size:13px;font-weight:650}
+.opPromo i{font:normal 28px Manrope;margin-left:auto}
+.opPromo svg{width:min(26%,110px);flex:none}
+.opDeck,.opLayout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#schoolMain .opDeck button{padding:0;text-align:left;overflow:hidden;border-radius:19px;background:#102238;display:flex;flex-direction:column}
+.opDeck button div{padding:14px;width:100%}
+.opDeck strong{margin:4px 0;font-size:18px}
+.opDeck span,.opRig small.opLegend{color:var(--mid);font-size:14px;font-weight:500;line-height:1.55}
+.opArt{display:block;width:100%;height:auto;overflow:hidden;user-select:none;background:radial-gradient(ellipse at 38% 55%,#143250,#08162a 85%)}
+.opArt:has([data-move]){touch-action:none}
+.opArt [data-move]{cursor:ew-resize;touch-action:none}
+.opArt [data-move=y]{cursor:ns-resize}
+.opProgress{display:flex;align-items:center;gap:14px;margin:15px 0;font-size:14px;color:var(--accent)}
+.opCount{display:block;color:var(--mid);margin:-8px 0 15px;font-size:13px}
+.opSpectrum svg{border-radius:16px;margin-bottom:12px}
+.opProgress progress{flex:1;accent-color:var(--accent);height:10px}
+#schoolMain .op .opStart,#schoolMain .op [data-action=write]{width:100%;color:#0a2335;background:var(--accent);margin-bottom:10px}
+#opHome h2{margin:22px 0 12px}
+.opLayout{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}
+.opRig,.opCard{padding:16px;border:1px solid var(--edge);background:#102036;border-radius:22px}
+.opRig{background:linear-gradient(145deg,#10273e,#101e32 75%)}
+.opCard+.opCard{margin-top:13px}
+.opRig .fCap{margin-bottom:10px}
+#opScene,.opMini svg,.opCompare svg{border-radius:16px}
+.opRig .opObserve,.opRig .opHint{padding:12px 14px;background:#193049;border-radius:13px;font-size:15px;margin-bottom:10px}
+.opTarget{padding:10px 12px;border-left:3px solid #ffbc70;color:#ffdaa4;background:#332f33;border-radius:4px 12px 12px 4px;font-size:15px;font-weight:750;margin:12px 0}
+.opSwitch>b,.opRange label{display:flex;justify-content:space-between;font-size:14px;align-items:center;gap:8px;margin:10px 0 5px}
+.opRange output{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.opRange>div,.opTerms,.opWords,.opDict header,.opEnd{display:flex;align-items:center;gap:6px}
+.opRange input{flex:1;width:100%;min-width:0;margin:0;height:44px;touch-action:pan-y;accent-color:var(--accent);cursor:pointer}
+#schoolMain .opRange button{width:44px;height:44px;padding:0;flex:none;font-size:22px}
+.op #opControls{margin:0 0 12px}
+.op #opJournal table{width:100%;font-size:14px;text-align:center;border-collapse:collapse}
+.op #opJournal td,.op #opJournal th{padding:5px;border-bottom:1px solid var(--edge)}
+.op #opJournal th{color:var(--accent)}
+.opTerms,.opWords,.opEnd{flex-wrap:wrap}
+.opEnd{margin-top:16px}
+.opEnd>*{flex:1 auto}
+.opEnd h2,.opEnd .fNext{flex-basis:100%}
+.opSteps ol{list-style:none;padding:0;margin:0 0 13px;counter-reset:task}
+.opSteps li{display:flex;align-items:flex-start;gap:9px;padding:7px 0;font-size:15px;counter-increment:task}
+.opSteps li:before{content:counter(task);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#213d59;font-size:13px}
+.opSteps li.met:before{content:'✓';background:#6fe1c8;color:#112336}
+.opSteps details{margin-top:12px;border-top:1px solid var(--edge);padding-top:6px}
+.opSteps summary{cursor:pointer;padding:12px 0;color:var(--accent);font-weight:750}
+.opFormula{font:21px/1.26 Cambria,Georgia,serif;text-align:center;color:#fff4d9;padding:14px 6px;border-radius:12px;background:#0b172a;margin:5px 0;overflow-wrap:anywhere}
+.opCompare{margin-top:14px}
+.opCompare svg{max-width:290px;margin:auto}
+#schoolMain :is(.opIntro,.opWhy,.opQuestion,.eduConcept p,.eduQuiz h2,.fTab>p,.fStep,.fTest h3) button[data-term]{display:inline;padding:0;border:0;border-radius:0;min-height:0;font:inherit;color:#93e5ff;background:none;line-height:inherit;text-decoration:underline dotted;text-underline-offset:4px;text-align:left}
+#schoolMain .opTerms button,#schoolMain .opWords button{color:var(--accent);font-size:14px}
+#schoolMain .opDict{box-sizing:border-box;position:fixed;inset:0;margin:auto;overflow:auto;overscroll-behavior:contain;color:#eff8ff;background:#102038;border:1px solid #34516e;max-height:88dvh;width:min(460px,94vw);padding:16px;border-radius:22px}
+.opDict::backdrop{background:#030b1ad9}
+.opDict header{position:sticky;top:-16px;background:#102038;justify-content:space-between;padding:8px 0;z-index:1;margin-bottom:7px}
+.opDict input{width:100%;box-sizing:border-box;color:white;background:#09172b;font:16px Manrope;border-radius:12px;border:1px solid var(--edge);padding:14px;margin:8px 0 14px}
+.opMini{text-align:center}
+.opMini button{width:100%}
+.opMini svg{max-height:26dvh}
+#schoolMain .op #fAnswer.right{color:#85ebbd}
+#schoolMain .op #fAnswer.retry{color:#ffcb84}
+@media(max-width:780px){
+ .opDeck,.opLayout,.opGuide{display:flex;flex-direction:column;align-items:stretch}
+ .opLayout>.opGuide{display:contents}
+ .op .opForecast{order:-1}
+ .opCard+.opCard{margin-top:0}
+ #schoolMain .opDeck button{align-items:center;flex-direction:row}
+ .opDeck .opArt{width:33%;flex:none}
+ .opDeck button div{padding:10px}
+ .opDeck span{font-size:13px}
+ .opDeck strong{font-size:16px}
+ .opRig,.opCard{padding:13px}
+ .op .fPredict{display:flex;flex-wrap:wrap;margin-bottom:0}
+ .op .fPredict button{flex:1 auto}
+ .op .fAsk h2{font-size:17px}
+ .op .fvFace{width:40px;height:40px}
+ .op .fTop button{font-size:14px}
+}
+@media(min-width:781px) and (min-height:1200px){.opRig{position:sticky;top:80px}}
+
+.opRig{scroll-margin-top:94px}
+.opLayout .opSteps details{padding:0 12px}
+#schoolMain .op .opSteps .opTerms button{padding:6px 10px}
+.opSteps .opTerms{margin-bottom:18px}
+.opSteps .opFormula{font-size:clamp(17px,4.7vw,21px)}
+.opMini p{margin:8px 0}
+#schoolMain .op .opDeck .opArt{pointer-events:none}
+.op .opDeck button:active{border-color:var(--accent)}
+.op .fTop{margin-bottom:12px}
+.op .fTop+button{margin-top:0}
+.op .opLegend{display:block}
+.opGuide .opForecast h2{margin-bottom:4px}
+.op .opWhy{line-height:1.6}
+.opDict button[data-toggle]{margin-top:9px}
+.opDict .opMini{margin:10px auto 16px}
+#schoolMain .op .opForecast .fAsk{gap:10px}

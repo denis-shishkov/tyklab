@@ -2,8 +2,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const {webkit,chromium}=require('playwright-core')
 const path=require('node:path')
-const url=process.env.TRIAL_URL||require('node:url').pathToFileURL('../outputs/TykLab-22/ТыкЛаб-10.html').href
-const out=path.resolve('../outputs/TykLab-22')
+const url=process.env.TRIAL_URL||require('node:url').pathToFileURL('../outputs/TykLab-23/ТыкЛаб-10.html').href
+const out=path.resolve('../outputs/TykLab-23')
 fs.mkdirSync(out,{recursive:true})
 ;(async()=>{
  const b=process.env.CHROME?await chromium.launch({channel:'chrome'}):await webkit.launch()

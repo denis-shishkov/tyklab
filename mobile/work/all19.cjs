@@ -7,6 +7,7 @@ const esbuild=require('./TykLab-iOS/Web/node_modules/esbuild')
 ;(async()=>{
  const b=await pw.webkit.launch()
  try{
+  const {optics}=await import('./TykLab-iOS/Web/optic-topics.js')
   const {courses}=await import('./TykLab-iOS/Web/curriculum.js')
   const page=await b.newPage({viewport:{width:360,height:670},isMobile:true,hasTouch:true,deviceScaleFactor:1})
   const fails=[]
@@ -16,12 +17,12 @@ const esbuild=require('./TykLab-iOS/Web/node_modules/esbuild')
   await page.addScriptTag({content:bundle})
   for(const [width,height] of [[360,670],[393,803],[1180,820],[800,390]]){
    await page.setViewportSize({width,height})
-   const report=await page.evaluate(({courses,catalog})=>{
+   const report=await page.evaluate(({courses,catalog,checks})=>{
     const report={n:0,over:[]},host=document.querySelector('#schoolMain')
     const byId=new Map(catalog.map(x=>[x.id,x]))
     const show=id=>ui.schoolRoute({homePage:true,params:'school='+id,byId,go:()=>{}})
     function measure(label){
-     for(const el of document.querySelectorAll('#schoolMain,.eduMini,.eduValues,.eduValues strong,.eduPick,.benchTools,.eduQuiz,.eduSelect,.eduHero,.eduRow,.eduRef,.eduOpen,.eduConcept,.eduFooter,.eduGroup,.eduStart,.eduNotebook,.eduRatings,.eduMath,.eduChoice,.eduLesson')){
+     for(const el of document.querySelectorAll('#schoolMain,.opCard,.opRig,.opFormula,.eduMini,.eduValues,.eduValues strong,.eduPick,.benchTools,.eduQuiz,.eduSelect,.eduHero,.eduRow,.eduRef,.eduOpen,.eduConcept,.eduFooter,.eduGroup,.eduStart,.eduNotebook,.eduRatings,.eduMath,.eduChoice,.eduLesson')){
       if(el.clientWidth&&el.scrollWidth>el.clientWidth+2)report.over.push(label+' '+el.className+' '+el.scrollWidth+'/'+el.clientWidth)
      }
     }
@@ -33,6 +34,15 @@ const esbuild=require('./TykLab-iOS/Web/node_modules/esbuild')
      for(const i of c.all){
       if(!byId.has(i.exp))throw Error(i.exp)
       show(key+'-'+i.id)
+      if(key==='BY8'&&checks[i.id]){
+       const [title,index]=checks[i.id]
+       if(host.querySelector('h1')?.textContent!==title||!host.querySelector('#opScene'))throw Error(key+i.id)
+       host.querySelector('[data-action=pin]').click()
+       if(!host.querySelector('.opCompare svg'))throw Error('missing optic pin')
+       host.querySelector('[data-action=check'+index+']').click()
+       if(!host.querySelector('#fAnswer.right'))throw Error('optic quiz '+i.id)
+       measure(key+i.id);report.n++;continue
+      }
       if(host.querySelector('h1')?.textContent!==i.name)throw Error(key+i.id)
       const slider=document.querySelector('#miniSlider')
       if(c.grade<9&&!slider)throw Error('Missing bench '+i.id)
@@ -59,7 +69,7 @@ const esbuild=require('./TykLab-iOS/Web/node_modules/esbuild')
      }
     }
     return report
-   },{courses:Object.values(courses).map(c=>({...c,groups:null,all:c.all.map(i=>({...i,lab:i.lab?{range:i.lab.range}:null,testValue:i.lab?.calc(i.lab.range[0]).toFixed(2)}))})),catalog})
+   },{checks:Object.fromEntries(Object.entries(optics).map(([k,t])=>[k,[t.title,t.check[2]]])),courses:Object.values(courses).map(c=>({...c,groups:null,all:c.all.map(i=>({...i,lab:i.lab?{range:i.lab.range}:null,testValue:i.lab?.calc(i.lab.range[0]).toFixed(2)}))})),catalog})
    console.log(width,report.n,report.over.length,report.over.slice(0,3))
    assert.equal(report.n,772)
    if(report.over.length)fails.push(report.over[0])

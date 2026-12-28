@@ -14,6 +14,7 @@ const url=f=>require('url').pathToFileURL('../outputs/TykLab-19/'+f+'.html').hre
   const go=async k=>{
    await p.goto(url('ТыкЛаб-Школа')+'#/?school='+k)
    const [key,id]=k.split('-')
+   if(k==='BY8-b48'){await p.waitForSelector('#opScene');assert.equal(await p.locator('#opLesson h1').innerText(),'Почему карандаш «сломался»?');return}
    await p.waitForSelector('.eduConcept h1',{state:'attached'})
    if(await p.locator('.fMore').count())await p.tap('.fMore summary')
    await p.locator('.eduConcept h1').filter({hasText:courses[key].all.find(i=>i.id===id).name}).waitFor()

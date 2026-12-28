@@ -8,7 +8,7 @@ process.chdir(__dirname)
  const p=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:848}})
  const url='http://localhost:4815/lessons/'
  const {topics,order}=await import('./TykLab-iOS/Web/five-topics.js')
- await p.route(url,r=>r.fulfill({contentType:'text/html; charset=utf-8',path:'../outputs/TykLab-22/ТыкЛаб-10.html'}))
+ await p.route(url,r=>r.fulfill({contentType:'text/html; charset=utf-8',path:'../outputs/TykLab-23/ТыкЛаб-10.html'}))
  const calls=[]
  p.on('request',req=>{if(req.url().includes('youtube-nocookie.com/embed/'))calls.push(req.url())})
  p.setDefaultTimeout(13000)

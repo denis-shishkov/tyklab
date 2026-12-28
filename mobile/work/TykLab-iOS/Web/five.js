@@ -65,7 +65,7 @@ function insight(id,s,a){
  case 'a8':return !s.t?'Слева стержни касаются горячего блока. Датчики стоят на дальних концах. Внизу отдельный опыт с водой.':s.side?'Тёплый слой уже сверху. Вода у дна почти не прогрелась. Сравни с нагревом снизу при том же времени.':'Нагретая вода поднимается, холодная уходит вниз. Проверь разницу температур, переставив нагреватель наверх.'
  case 'a29':return !s.on?'Ключ разомкнут. На источнике есть напряжение, но на резисторе в этой цепи оба прибора показывают ноль.':s.u===0?'При нулевом напряжении ток равен нулю. Чтобы измерить сопротивление, добавь напряжение.':s.points.length?'Сиреневые точки — твои замеры. Измени сопротивление. Какие точки остались на новой прямой?':'Янтарная точка движется вместе с показаниями приборов. Запиши несколько пар U и I.'
  case 'a30':return !s.off?'Сравни мощности одинаковых ламп. В какой цепи каждая получает полное напряжение?':s.off===3?'Оба пути разорваны. Верни одну лампу и найди единственный замкнутый путь.':'В цепочке есть разрыв. В параллельной цепи вторая лампа по-прежнему подключена к обоим полюсам источника.'
- case 'b51':return a.delta===0?'Лучи встретились на сетчатке. Буквы резкие. Теперь измени расстояние до текста.':a.delta>0?'Лучи пересеклись слишком рано. Уменьши оптическую силу очков или расслабь хрусталик.':'На сетчатке лучи ещё не встретились. Пунктир показывает, где они сошлись бы. Добавь оптическую силу.'
+ case 'b51':return a.delta===0?(s.near?'Лучи встретились на сетчатке. Текст вблизи виден резко.':'Лучи встретились на сетчатке. Теперь поднеси текст к глазу.'):s.near&&s.glasses===-s.error?'Оставь очки и настрой ползунок «Аккомодация» для ближнего текста.':a.delta>0?'Лучи пересеклись слишком рано. Уменьши оптическую силу очков или расслабь хрусталик.':'На сетчатке лучи ещё не встретились. Пунктир показывает, где они сошлись бы. Добавь оптическую силу.'
  }
 }
 function maths(id,s,a){
@@ -131,7 +131,7 @@ export function hub(c){
 }
 const canWeb=()=>window.parent===window&&/^https?:$/.test(location.protocol)
 const playerId=(id,start)=>id+'-'+start
-function videos(t){
+export function videos(t){
  return t.videos.map(([id,start,author,title,prompt])=>`<div class="fClip"><div class="fEyebrow">${author}</div>
  <h3>${title}</h3><p>${prompt}</p>
  <div class="fClipSlot"></div>
@@ -309,19 +309,7 @@ export function mountFive(id,onPass,refresh){
    if(!b.closest('.fTabs'))$('.fTabs').scrollIntoView({block:'center'})
    return
   }
-  if(k.startsWith('video-')){
-   stop()
-   const v=t.videos.find(([id,time])=>'video-'+playerId(id,time)===k)
-   if(!v)return
-   const [clip,start]=v
-   if(canWeb()){
-    all('.fClipSlot').forEach(el=>el.replaceChildren())
-    b.previousElementSibling.innerHTML=`<iframe title="${v[3]}" src="https://www.youtube-nocookie.com/embed/${clip}?playsinline=1&amp;start=${start}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a href="https://www.youtube.com/watch?v=${clip}&amp;t=${start}s" target="_blank" rel="noopener noreferrer">Если не загружается · YouTube ↗</a>`
-   }else if(window.FivePlayer)window.FivePlayer.watch(clip,start)
-   else if(window.parent!==window&&window.webkit?.messageHandlers?.videoLab)window.parent.postMessage({lab:'video20',clip,start},'*')
-   else b.previousElementSibling.textContent='В этой офлайн-сборке плеер отключён. Найти на YouTube можно по названию и автору.'
-   return
-  }
+  if(k.startsWith('video-')){stop();watchVideo(t,k,b,all);return}
   if(k.startsWith('guess')){
    if(matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>$('.fBench').scrollIntoView({block:'start'}))
    st.guess=n
@@ -443,3 +431,16 @@ export function mountFive(id,onPass,refresh){
  bindTrial(root,id,refresh,stop)
  update();animate()
 }
+
+export function watchVideo(t,k,b,all){
+   const v=t.videos.find(([id,time])=>'video-'+playerId(id,time)===k)
+   if(!v)return
+   const [clip,start]=v
+   if(canWeb()){
+    all('.fClipSlot').forEach(el=>el.replaceChildren())
+    b.previousElementSibling.innerHTML=`<iframe title="${v[3]}" src="https://www.youtube-nocookie.com/embed/${clip}?playsinline=1&amp;start=${start}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a href="https://www.youtube.com/watch?v=${clip}&amp;t=${start}s" target="_blank" rel="noopener noreferrer">Если не загружается · YouTube ↗</a>`
+   }else if(window.FivePlayer)window.FivePlayer.watch(clip,start)
+   else if(window.parent!==window&&window.webkit?.messageHandlers?.videoLab)window.parent.postMessage({lab:'video20',clip,start},'*')
+   else b.previousElementSibling.textContent='В этой офлайн-сборке плеер отключён. Найти на YouTube можно по названию и автору.'
+   return
+  }

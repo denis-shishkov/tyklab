@@ -1,5 +1,5 @@
 import {active,start,archive,remove,finish,discard,stats,record,row,observe,enter,overlay,temporary,report,supports,helpful,reasons,flush} from './trial-data.js'
-import {topics} from './five-topics.js'
+import {topics} from './trial-data.js'
 
 const cues={
  a11:'Когда термометр покажет ноль, отметь, сколько льда осталось. Через несколько секунд проверь снова.',
@@ -33,7 +33,7 @@ function exportFile(session,format){
   return
  }
  const a=document.createElement('a')
- a.download='TykLab-22-'+session.id+'.'+format
+ a.download='TykLab-'+session.version+'-'+session.id+'.'+format
  a.href=URL.createObjectURL(new Blob([content],{type:format==='html'?'text/html;charset=utf-8':'text/csv;charset=utf-8'}))
  document.body.append(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -120,7 +120,7 @@ export function bindTrial(root,id,refresh,stop){
    $('#trTip').textContent='Отметка сохранена · '+reasons[+arg]+'. Если нужна помощь, нажми «Подсказка Вектора».'
   }else if(k==='hint'){
    record('guide')
-   $('#trTip').textContent='Вектор · '+cues[id]
+   $('#trTip').textContent='Вектор · '+(topics[id].hint||cues[id])
   }else if(['interest','support','helpful'].includes(kind)){
    record(kind,+arg)
    for(const b of root.querySelectorAll('[data-trial^="'+kind+':"]'))b.setAttribute('aria-pressed',String(b.dataset.trial===k))
@@ -140,6 +140,7 @@ export function bindTrial(root,id,refresh,stop){
   else if(k==='tab1')record('explain')
   else if(k==='tab2')record('video')
   else if(k==='reset')record('resets')
+  else if(k==='hintOp'){if(root.querySelector('.opHint')?.hidden)record('guide')}
   else if(k==='math')record('math')
   else if(k==='pin'){if(b.textContent==='Сравнить')record('compare')}
   else if(!['tab0','close'].includes(k))record('changes')
