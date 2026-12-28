@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$SigningDirectory,[string]$Gradle="$PSScriptRoot\gradlew.bat",[switch]$Initialize)
+param([Parameter(Mandatory)][string]$SigningDirectory,[string]$Gradle="$PSScriptRoot\gradlew.bat",[switch]$Initialize,[switch]$IncludePilot)
 $ErrorActionPreference='Stop'
 $root=[System.IO.Path]::GetFullPath($SigningDirectory)
 $secret=Join-Path $root 'password.dpapi'
@@ -20,7 +20,9 @@ try {
         if ($LASTEXITCODE) {throw 'Key generation failed'}
     }
     if (!(Test-Path $store)) { throw 'Missing keystore' }
-    & $Gradle --no-daemon --console=plain assembleRelease bundleRelease
+    $tasks=@('assembleRelease','bundleRelease')
+    if ($IncludePilot) { $tasks+='assemblePilot' }
+    & $Gradle --no-daemon --console=plain @tasks
     if ($LASTEXITCODE) {throw 'Android build failed'}
 } finally {
     Remove-Item Env:TYK_PASSWORD,Env:TYK_STORE -ErrorAction SilentlyContinue

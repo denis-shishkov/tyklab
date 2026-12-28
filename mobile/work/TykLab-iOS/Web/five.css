@@ -135,3 +135,13 @@
 @keyframes fCurrent{to{stroke-dashoffset:-32px}}
 #fArt .fCharge{animation:fCurrent var(--period) linear infinite}
 @media(prefers-reduced-motion:reduce){#fArt .fCharge{animation:none}}
+
+.fv .fSeries{margin:26px 0 -12px;font-size:20px;font-weight:800}
+#fArt [data-coil]{touch-action:none}
+#fLog{font-size:14px;text-align:center;padding:8px 0;font-variant-numeric:tabular-nums;color:#cbd9ed}
+#fReads span{overflow-wrap:anywhere}
+.fv .fEq{font-size:clamp(17px,4vw,21px);overflow-wrap:anywhere}
+
+@media(max-width:800px){
+ .fv .fPredict[data-options="3"] button:last-child{grid-column:1/-1}
+}

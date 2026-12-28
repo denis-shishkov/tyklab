@@ -1,6 +1,11 @@
-// СИ внутри моделей, кроме явно названных г, мм, °C и оптических сил в дптр.
+// СИ внутри моделей, кроме единиц, указанных в комментариях к отдельным опытам и подписях шкал.
 export const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 export const initial={
+ a10:{cold:100,hot:100,mixed:false},
+ a12:{t:0,level:2},
+ a24:{trial:0,charges:[8,0,0],history:[]},
+ a28:{pos:2,right:0,area:.55},
+ a35:{current:0,height:2,below:0},
  a11:{t:0,p:100,zoom:false},
  a8:{t:0,side:0,ink:false},
  a29:{u:3,r:12,on:true,points:[]},
@@ -48,4 +53,35 @@ export function vision({error,glasses,near,focus}){
  const d=50+error+glasses+focus-near
  return {d,plane:1000/d,delta:d-50,blur:4*Math.abs(1-d/50)}
 }
-export const models={a11:ice,a8:heat,a29:circuit,a30:lamps,b51:vision}
+// Порции в граммах, удельная теплоёмкость 4,2 Дж/(г·°C).
+export function blend({hot,cold}){
+ const temp=(80*hot+20*cold)/(hot+cold)
+ return {temp,q:4.2*cold*(temp-20),total:hot+cold}
+}
+// Давление насыщения в кПа, температура в °C, теплота парообразования в Дж/г.
+// Округление по таблицам насыщенного пара IAPWS. Постоянное давление в каждом запуске.
+export const steam=[[19.95,60,2358],[47.41,80,2308],[101.42,100,2256]]
+export function kettle({t,level}){
+ const [pressure,limit,latent]=steam[level],energy=200*t,heat=420*(limit-50)
+ return {pressure,limit,latent,energy,heat,start:heat/200,temp:Math.min(limit,50+energy/420),vapor:Math.max(0,energy-heat)/latent}
+}
+// Три одинаковых изолированных металлических шара, нКл. Контактирует только выбранная пара.
+export function touch(s,i,j){
+ if(s.history.length>=3||i===j)return
+ const x=s.charges[i],y=s.charges[j]
+ s.history.push({i,j,x,y})
+ s.charges[i]=s.charges[j]=(x+y)/2
+}
+export function spheres({charges:[a,b,c]}){return {a,b,c,total:a+b+c}}
+// Обмотка из нихрома длиной 10 м. Положение задаётся длиной от левого конца в метрах.
+export function rheostat({pos,right,area}){
+ const length=right?10-pos:pos,r=1.1*length/area,i=6/(4+r)
+ return {length,r,i,watts:4*i*i}
+}
+// Вид сверху. Ось x на восток, y на север, z вверх. B_земли по оси y.
+// Длинный прямой провод вдоль y. Положительный ток направлен на север.
+export function oersted({current,height,below}){
+ const east=(below?1:-1)*20*current/height
+ return {east,angle:Math.atan2(east,20)*180/Math.PI,total:Math.hypot(east,20)}
+}
+export const models={a10:blend,a12:kettle,a24:spheres,a28:rheostat,a35:oersted,a11:ice,a8:heat,a29:circuit,a30:lamps,b51:vision}

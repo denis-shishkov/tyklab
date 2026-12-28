@@ -154,6 +154,131 @@ function eyeArt(s,a){
  text(246,239,'Ш   К   О   Л   А',W,23)+'</g>'+text(376,103,'Пятно',M,13)+dot(376,132,20,'#06203a','stroke="#58778e"')+dot(376,132,1.8+min(16,a.blur*18),O)+text(376,170,fmt(a.blur,2)+' мм',M,12)
 }
 export function art(id,s,clock=0,prefix='v'){
- const result=({a11:meltArt,a8:heatArt,a29:ohmArt,a30:lampArt,b51:eyeArt})[id](s,models[id](s),clock)
+ const result=({a10:mixingArt,a12:boilingArt,a24:chargeArt,a28:coilArt,a35:compassArt,a11:meltArt,a8:heatArt,a29:ohmArt,a30:lampArt,b51:eyeArt})[id](s,models[id](s),clock)
  return ('<defs>'+defs+'</defs>'+labgrid+result).replace(/(id="|url\(#)([a-z]+)/g,(_,p,x)=>p+prefix+x)
+}
+
+// Шкалы в координатах SVG. Уровень воды пропорционален массе в пределах каждой мензурки.
+const line=(x,y,u,v,c,w=2,props='')=>path('M'+x+' '+y+'L'+u+' '+v,c,w,'none',props)
+function arrow(x,y,u,v,c,w=3,tip=7){
+ if(Math.hypot(u-x,v-y)<1)return ''
+ const r=Math.atan2(v-y,u-x)
+ const a=u-tip*cos(r),b=v-tip*sin(r)
+ return line(x,y,a,b,c,w)+path('M'+u+' '+v+'L'+(a-tip*.55*sin(r))+' '+(b+tip*.55*cos(r))+'L'+(a+tip*.55*sin(r))+' '+(b-tip*.55*cos(r))+'Z',c,1,c)
+}
+function beaker(x,bottom,w,h,amount,c){
+ const d=h*amount
+ return group(x,bottom,
+  box(0,-h,w,h,9,'url(#pane)','stroke="#98d7fa" stroke-width="1.5"')+
+  (amount?box(3,-d,w-6,d-3,5,c,'opacity=".55"')+line(4,-d,w-4,-d,c,3):'')+
+  n(9,i=>line(2,-h*(i+1)/10,i%2?10:17,-h*(i+1)/10,'#def4ff',1.4))+
+  line(w-9,-h+6,w-9,-13,'#fff5',3)+line(-3,-h,w+3,-h,W,2))
+}
+function mixingArt(s,a){
+ const x=t=>42+(t-20)*5.6,mid=x(a.temp),color='hsl('+(196-(a.temp-20)*3)+' 88% 67%)'
+ return text(64,22,'До · 20 °C',C,16)+text(356,22,'До · 80 °C',R,16)+
+ beaker(26,139,76,105,s.cold/300,C)+beaker(318,139,76,105,s.hot/300,R)+
+ text(64,161,s.cold+' г',C,16)+text(356,161,s.hot+' г',R,16)+
+ arrow(111,88,146,101,C)+arrow(309,88,274,101,R)+
+ beaker(153,139,114,105,s.mixed?a.total/600:0,color)+
+ text(210,22,s.mixed?'Итог · '+fmt(a.temp)+' °C':'Смесь',s.mixed?color:M,16)+
+ text(210,161,s.mixed?a.total+' г':'до 600 г',W,15)+
+ (s.mixed?'':text(210,100,'?',M,32))+
+ etched(10,174,400,82)+line(42,219,378,219,'#8daacd',2)+
+ n(13,i=>line(42+28*i,219,42+28*i,219+(i%2?4:9),W,1.3)+(i%2?'':text(42+28*i,246,20+5*i+'°',M,14)))+
+ (s.mixed?arrow(42,210,mid,210,C)+arrow(378,210,mid,210,R)+line(mid,186,mid,224,W)+
+ text((42+mid)/2,199,'+'+fmt(a.temp-20)+'°',C,13)+text((378+mid)/2,199,'−'+fmt(80-a.temp)+'°',R,13):
+ text(210,201,'Где встретятся температуры?',M,15))
+}
+function boilingArt(s,a){
+ const x=t=>215+1.15*t,y=v=>197-(v-50)*2.65
+ const active=s.t>=a.start,fill=76+a.vapor*.97
+ return text(87,23,fmt(a.pressure,2)+' кПа',C,18)+
+ n(5,i=>arrow(29+i*29,35,29+i*29,39+a.pressure*.25,M,2,5))+
+ beaker(17,186,144,116,(186-fill)/116,'#48b4fa')+
+ (active?n(16,i=>{
+   const f=(i*.373+(s.t-a.start)*.08)%1
+   return dot(35+(i*37)%109+4*sin(8*f),178-(170-fill)*f,2+4*f,'#d9faff26','stroke="#cfefff" stroke-width="1.4"')
+ }):'')+
+ box(13,190,152,26,8,'url(#steel)')+box(21,190,136,7,3,s.t?'url(#orange)':M)+text(88,211,'200 Вт','#12283e',13)+
+ text(88,243,active?'Кипит':'Нагрев',active?O:M,17)+
+ etched(179,6,238,248)+text(196,29,'°C',M,14)+text(301,29,'Температура воды',W,15)+
+ n(6,i=>line(215,y(50+10*i),399,y(50+10*i),'#304860',1)+text(208,y(50+10*i)+4,50+10*i,M,12,'end'))+
+ n(5,i=>text(x(40*i),216,40*i,M,12))+
+ line(215,45,215,197,M,1)+line(215,197,399,197,M,1)+text(306,240,'Время, с',M)+
+ line(x(a.start),y(a.limit),x(a.start),197,O,1.5,'stroke-dasharray="4 4"')+
+ path('M215 197L'+x(a.start)+' '+y(a.limit)+'H399','#91bfd5',2,'none','stroke-dasharray="4 5"')+
+ line(215,197,x(min(s.t,a.start)),y(a.temp),C,4)+
+ (active?line(x(a.start),y(a.limit),x(s.t),y(a.limit),O,4):'')+
+ dot(x(s.t),y(a.temp),6,W,'stroke="#1d759e" stroke-width="2"')+
+ text(390,y(a.limit)-10,a.limit+' °C',O,15,'end')
+}
+const chargeValue=q=>(q>0?'+':'')+fmt(q)
+function chargeArt(s,a){
+ const centers=[73,210,347],last=s.history.at(-1),start=s.trial?4:8
+ let flow=''
+ if(last&&s.picked==null){
+  const {x,y,i,j}=last,from=x<y?i:j,to=from===i?j:i
+  if(x!==y)flow=arrow(centers[from],46,centers[to],46,C,3)+
+   text((centers[i]+centers[j])/2,34,'электроны',C,14)
+  else flow=text(210,36,'Заряды уже равны',C,15)
+ }
+ return '<defs><radialGradient id="ball" cx=".35" cy=".2" r=".8"><stop stop-color="#f8fcff"/><stop offset=".45" stop-color="#93b3cc"/><stop offset="1" stop-color="#2a415e"/></radialGradient></defs>'+
+ flow+n(3,i=>{
+  const q=s.charges[i],color=q===0?M:q>0?O:C
+  return group(centers[i],106,box(-7,37,14,30,3,'url(#pane)','stroke="#8aa7bb"')+box(-39,63,78,8,4,'url(#steel)')+
+   (s.picked===i?dot(0,0,51,'none','stroke="'+V+'" stroke-width="4"'):'')+dot(0,0,45,'url(#ball)','stroke="'+color+'" stroke-width="2"')+
+   n(Math.ceil(abs(q)),j=>{
+    const f=j*2*PI/Math.ceil(abs(q))-PI/2
+    return dot(34*cos(f),34*sin(f),8,'#14283e')+text(34*cos(f),34*sin(f)+5,q>0?'+':'−',color,15)
+   })+text(0,7,'АБВ'[i],'#10243c',23)+text(0,94,chargeValue(q)+' нКл',color,18)+(s.history.length<3?dot(0,0,52,'transparent','data-action="ball'+i+'" style="cursor:pointer"'):''))
+ })+(s.picked!=null?text(210,35,'Теперь выбери второй шар',V,16):last?'':text(210,35,'Коснись двух шаров по очереди',M,16))+
+ etched(16,212,388,42)+text(210,239,'Сумма до и после     '+chargeValue(start)+'  →  '+chargeValue(a.total)+' нКл',V,16)
+}
+
+function coilArt(s,a){
+ const x=60+30*s.pos,dx=s.right?360:60,inv=v=>s.right?420-v:v
+ const bulb=inv(194),gauge=inv(300),glow=Math.sqrt(a.watts/9)
+ const wire=d=>path(d,'#5181a0',6)+path(d,C,2,'none','class="fCharge" stroke-dasharray="7 9" style="--period:'+fmt(.45/a.i,3).replace(',','.')+'s"')
+ return text(210,20,'Ползунок · '+fmt(s.pos)+' м от левого края',W,15)+
+ box(53,38,314,9,4,'url(#steel)')+box(59,76,302,49,10,'url(#steel)')+
+ n(20,i=>{
+  const on=s.right?i>=2*s.pos:i<2*s.pos
+  return path('M'+(61+15*i)+' 123q-5 -24 0 -45q6 -7 11 0q5 22 -1 45','#21374d',7)+
+   path('M'+(61+15*i)+' 123q-5 -24 0 -45q6 -7 11 0q5 22 -1 45',on?O:'#637a91',4)
+ })+
+ n(2,i=>dot(60+300*i,125,8,s.right===i?O:M,'stroke="#21374b" stroke-width="2"'))+
+ wire('M'+inv(85)+' 207H'+dx+'V128')+
+ wire('M'+x+' 78V42H'+inv(397)+'V207H'+inv(102))+
+ box(x-17,30,34,26,6,'url(#orange)','stroke="#ffe3bd" stroke-width="1.5"')+
+ path('M'+(x-10)+' 58h20l-10 21Z',O,1,O)+n(3,i=>line(x-6+i*6,37,x-6+i*6,49,'#713c22'))+
+ text(210,151,'В цепи '+fmt(a.length)+' м из 10 м',O,16)+
+ line(inv(85),187,inv(85),227,O,4)+line(inv(102),196,inv(102),218,W,5)+
+ text(inv(72),183,'+',O,16)+text(inv(113),188,'−',W,16)+text(inv(92),248,'6 В',W,15)+
+ dot(bulb,207,54,'url(#shine)','opacity="'+glow+'"')+
+ dot(bulb,207,24,'#1c2a38','stroke="#ffdd91" stroke-width="2"')+
+ dot(bulb,207,21,O,'opacity="'+glow+'"')+
+ path('M'+(bulb-14)+' 193l28 28m0 -28l-28 28',W,3)+text(bulb,249,'4 Ом',W,14)+
+ box(gauge-43,180,86,54,10,'#072027','stroke="#588ba0" stroke-width="2"')+
+ text(gauge,213,a.i.toFixed(2).replace('.',',')+' А',C,19)+
+ box(36,26,348,110,5,'transparent','data-coil="1" style="cursor:ew-resize"')
+}
+function compassArt(s,a){
+ const end=313+2*a.east,dir=s.current===0?'Ключ разомкнут':s.current>0?'Ток к северу':'Ток к югу'
+ const wire=line(110,9,110,245,'#152237',10)+line(110,9,110,245,'#d5925c',6)+
+  (s.current?arrow(110,s.current>0?60:194,110,s.current>0?15:238,O,4,12):'')
+ const dial=dot(110,127,99,'url(#steel)')+dot(110,127,94,'#0c2035')+
+  n(36,i=>'<g transform="translate(110 127) rotate('+i*10+')">'+line(0,-90,0,i%9?-84:-77,i%9?M:W,2)+'</g>')+
+  text(127,60,'С',W,17)+text(128,205,'Ю',W,16)+text(34,132,'З',W,16)+text(186,132,'В',W,16)
+ const needle='<g transform="translate(110 127) rotate('+a.angle+')">'+
+  path('M0 -63L12 0H-12Z','#ffd0c4',1,'#ff6756')+path('M0 63L12 0H-12Z',W,1,'#90ccff')+
+  dot(0,0,7,'url(#steel)','stroke="#15293d" stroke-width="2"')+'</g>'
+ return (s.below?wire:'')+dial+needle+(!s.below?'<g opacity=".63">'+wire+'</g>':'')+
+  text(110,255,s.below?'Провод под компасом':'Провод над компасом',M,14)+
+  etched(217,10,199,237)+text(316,35,dir,O,16)+text(316,58,'Вид сверху',M,13)+
+  line(223,111,406,111,'#436282',1,'stroke-dasharray="4 5"')+
+  arrow(313,151,313,111,C,4)+arrow(313,111,end,111,O,4)+
+  (a.east?arrow(313,151,end,111,W,3):'')+dot(313,151,4,W)+
+  text(313,94,'Север',C,14)+text(316,177,'Земля · 20 мкТл',C,14)+
+  text(316,200,'Ток · '+fmt(abs(a.east))+' мкТл',O,14)+text(316,226,'Сумма · '+fmt(a.total)+' мкТл',W,15)
 }

@@ -44,12 +44,12 @@ const stages={
   for(const path of roots)for(const test of ['qa19','verify-labs','sequence15','extras15','tour10','notebook10'])node(test+'.cjs','.',{LAB_ROOT:resolve(path)})
  },
  verify(){
-  const baseline=JSON.parse(readFileSync('../releases/20/assets.json','utf8'))
+  const baseline=JSON.parse(readFileSync('../releases/21/assets.json','utf8'))
   for(const [root,files] of Object.entries(baseline)){
    assert.deepEqual(readdirSync(root).sort(),Object.keys(files).sort())
    for(const [f,digest] of Object.entries(files))assert.equal(createHash('sha256').update(readFileSync(root+'/'+f)).digest('hex'),digest,root+'/'+f)
   }
-  console.log('Pilot 20 assets match the APK and iOS simulator app')
+  console.log('Build 21 assets match the APK and iOS simulator app')
  }
 }
 const cmd=process.argv[2]

@@ -48,4 +48,55 @@ for(const k of order){
   assert(Object.values(models[k](s)).every(Number.isFinite))
  }
 }
-console.log('5 lessons: phase changes, energy, heat transport, currents, optics OK')
+import {touch} from './five-model.js'
+import {courses} from './curriculum.js'
+import {readFileSync} from 'node:fs'
+assert.equal(order.length,10)
+for(const name of ['BY8','RU8'])for(const id of order.slice(5)){
+ assert(courses[name].all.some(t=>t.id===id))
+ const t=topics[id]
+ assert.equal(t.hints[t.check[2]],null)
+ assert(t.check[1].every((x,i)=>i===t.check[2]||t.hints[i]))
+}
+for(const f of ['../../TykLab-iOS/TykLab/TykLabApp.swift','../../TykLab-Android/app/src/pilot/java/com/denisshishkov/tyklab/VideoActivity.java']){
+ const list=readFileSync(f,'utf8')
+ for(const t of Object.values(topics))for(const [id,time] of t.videos)assert(list.includes('"'+id+'-'+time+'"'),id)
+}
+for(let hot=50;hot<=300;hot+=25)for(let cold=50;cold<=300;cold+=25){
+ const a=models.a10({hot,cold})
+ near(a.q,4.2*hot*(80-a.temp))
+ near(a.temp+models.a10({hot:cold,cold:hot}).temp,100)
+ assert(a.temp>20&&a.temp<80)
+}
+for(const [level,start,limit] of [[0,21,60],[1,63,80],[2,105,100]]){
+ for(let t=0;t<=160;t+=.25){
+  const a=models.a12({t,level})
+  near(a.start,start);near(a.temp,Math.min(50+t*200/420,limit))
+  near(420*(a.temp-50)+a.vapor*a.latent,200*t)
+  assert.equal(a.vapor>0,t>start)
+ }
+}
+function checkShares(s,n){
+ const sum=models.a24(s).total
+ for(const [x,y] of [[0,1],[1,2],[0,2]]){
+  const c=structuredClone(s)
+  touch(c,x,y)
+  near(models.a24(c).total,sum);near(c.charges[x],c.charges[y])
+  near(c.charges[3-x-y],s.charges[3-x-y])
+  if(n>1)checkShares(c,n-1)
+ }
+}
+for(const b of [0,-4])checkShares({charges:[8,b,0],history:[]},3)
+for(let pos=0;pos<=10;pos+=.5)for(const area of [.55,1.1]){
+ const l=models.a28({pos,right:0,area}),r=models.a28({pos,right:1,area})
+ near(l.r+r.r,11/area);near(l.i*6,l.watts+l.i*l.i*l.r)
+ near(l.i,models.a28({pos:10-pos,right:1,area}).i)
+}
+for(let current=-2;current<=2;current+=.5)for(let height=1;height<=5;height++){
+ const b=models.a35({current,height,below:0}),c=models.a35({current,height,below:1})
+ near(b.angle,-c.angle);near(b.total**2,400+b.east**2)
+ near(b.east,-2e-7*current/(height*.01)*1e6)
+ near(b.angle,models.a35({current:-current,height,below:1}).angle)
+}
+near(models.a35({current:2,height:2,below:0}).angle,-45)
+console.log('10 lessons: thermal and electrical balances, charge, magnetism, optics, video IDs, BY/RU OK')

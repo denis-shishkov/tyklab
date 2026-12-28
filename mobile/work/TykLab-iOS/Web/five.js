@@ -1,5 +1,5 @@
 import {topics,order} from './five-topics.js'
-import {fresh,models,clamp} from './five-model.js'
+import {fresh,models,clamp,touch} from './five-model.js'
 import {art,fmt} from './five-art.js'
 
 const states={},statuses={}
@@ -16,6 +16,11 @@ const slider=(key,label,min,max,step)=>`<label class="fSlider"><span>${label}<b 
 const timer=()=>`<div class="fTime">${pill('play','▶ Пуск')}${slider('t','Время',0,240,1)}</div>`
 function controls(id){
  switch(id){
+ case 'a10':return slider('cold','Холодная · 20 °C',50,300,25)+slider('hot','Горячая · 80 °C',50,300,25)+'<div class="fActions">'+pill('mix','Смешать')+pill('equal','По 100 г')+'</div>'
+ case 'a12':return timer()+set('level',[[2,'У моря'],[1,'Высокогорье'],[0,'В камере']])+'<div class="fActions">'+pill('compare70','К 70 с')+pill('boil','Начало кипения')+'</div>'
+ case 'a24':return '<div class="fActions">'+pill('join01','А и Б')+pill('join12','Б и В')+pill('join02','А и В')+'</div><div id="fLog"></div>'+set('trial',[[0,'Заново · +8 и 0'],[1,'Разные знаки · +8 и −4']])
+ case 'a28':return slider('pos','Ползунок от левого края',0,10,.5)+set('right',[[0,'Левая клемма'],[1,'Правая клемма']])+set('area',[[.55,'0,55 мм²'],[1.1,'1,1 мм²']])
+ case 'a35':return slider('current','Ток · плюс к северу',-2,2,.5)+set('current',[[2,'К северу'],[0,'Разомкнуть'],[-2,'К югу']])+set('below',[[0,'Провод над'],[1,'Провод под']])+slider('height','До провода',1,5,1)
  case 'a11':return '<div id="fBudget"></div>'+timer()+set('p',[[100,'100 Вт'],[150,'150 Вт'],[200,'200 Вт']])+`<div class="fActions">${pill('start','Первая капля')+pill('half','Половина')+pill('end','Без льда')}</div>`
  case 'a8':return timer()+set('side',[[0,'Греть снизу'],[1,'Греть сверху']])+`<div class="fActions">${pill('ink','Капнуть краситель')+pill('last','К 240 с')}</div>`
  case 'a29':return slider('u','Напряжение источника',0,12,.5)+set('r',[[6,'6 Ом'],[12,'12 Ом'],[24,'24 Ом']])+`<div class="fActions">${pill('switch','Разомкнуть')+pill('record','＋ Записать')}</div><div class="fTable"></div>
@@ -26,8 +31,14 @@ function controls(id){
   set('near',[[0,'Вдаль'],[1,'1 м'],[2,'50 см'],[4,'25 см']])+slider('focus','Аккомодация',0,6,.25)
  }
 }
+const sAmps=i=>i.toFixed(2).replace('.',',')+' А'
 function summary(id,s,a){
  switch(id){
+ case 'a10':return ['Всего|'+a.total+' г','Смесь|'+(s.mixed?fmt(a.temp)+' °C':'?'),'Передано|'+(s.mixed?fmt(a.q/1000,2)+' кДж':'—')]
+ case 'a12':return ['Вода|'+fmt(a.temp)+' °C','До кипения|'+fmt(Math.max(0,a.start-s.t))+' с','Пар|'+fmt(a.vapor,2)+' г']
+ case 'a24':return ['Касания|'+s.history.length+' из 3','Всего|'+sig(a.total)+' нКл','Шар В|'+sig(a.c)+' нКл']
+ case 'a28':return ['Реостат|'+fmt(a.r)+' Ом','Ток|'+sAmps(a.i),'Лампа|'+fmt(a.watts,2)+' Вт']
+ case 'a35':return ['Отклонение|'+fmt(Math.abs(a.angle))+'°','Куда|'+(a.east>0?'К востоку':a.east<0?'К западу':'На север'),'Поле тока|'+fmt(Math.abs(a.east))+' мкТл']
  case 'a11':return ['Лёд|'+fmt(100-a.water)+' г','Вода|'+fmt(a.water)+' г','Получено|'+fmt(a.q/1000,2)+' кДж']
  case 'a8':return ['Медь|'+fmt(a.copper)+' °C','Стекло|'+fmt(a.glass)+' °C','Слои · разница|'+fmt(Math.abs(a.up-a.down))+' °C']
  case 'a29':return ['Вольтметр|'+fmt(a.v)+' В','Амперметр|'+fmt(a.i,3)+' А','Мощность|'+fmt(a.w,2)+' Вт']
@@ -37,6 +48,11 @@ function summary(id,s,a){
 }
 function insight(id,s,a){
  switch(id){
+ case 'a10':return !s.mixed?'Порции готовы. На какой отметке встретятся стрелки? Нажми «Смешать».':s.hot===s.cold?'Обе порции изменили температуру на 30 °C. Что будет, если добавить холодной воды?':'Горячая порция остыла на '+fmt(80-a.temp)+' °C. Холодная нагрелась на '+fmt(a.temp-20)+' °C. Каждая обменялась с другой энергией '+fmt(a.q/1000,2)+' кДж.'
+ case 'a12':return s.t<a.start?'Температура растёт. Пунктир показывает продолжение опыта. Посмотри, когда график станет горизонтальным.':'Пошли пузырьки пара. Сдвинь время вправо. Масса пара растёт при тех же '+a.limit+' °C.'
+ case 'a24':return !s.history.length?'Знак плюс означает нехватку электронов. В какую сторону двинутся электроны, если соединить А и Б?':s.history.at(-1).x===s.history.at(-1).y?'Заряды у пары уже равны, обмена нет.':'Стрелка над шарами показывает, куда перешли электроны при последнем касании. Проверь сумму со знаками.'
+ case 'a28':return a.length===0?'Ползунок на подключённой клемме. Ток ограничивает только лампа.':(s.right?'Считай витки справа.':'Считай витки слева.')+' Золотая часть включена в цепь. Для 0,50 А в цепи должно быть 12 Ом вместе с лампой.'
+ case 'a35':return !s.current?'Без тока стрелку направляет поле Земли. Включи ток к северу.':'Красный конец отклонился на '+fmt(Math.abs(a.angle))+'° к '+(a.east>0?'востоку':'западу')+'. Сравни со стрелкой суммы справа. Что изменится, если отодвинуть провод?'
  case 'a11':return a.temp<0?'Пока лёд нагревается. Следи за термометром до 0 °C.':a.water<100?'Сейчас '+fmt(a.water)+' г воды. Полученная энергия растёт, хотя температура не меняется.':'Вся решётка разрушилась. Теперь та же плита повышает температуру воды.'
  case 'a8':return !s.t?'Слева стержни касаются горячего блока. Датчики стоят на дальних концах. Внизу отдельный опыт с водой.':s.side?'Тёплый слой уже сверху. Вода у дна почти не прогрелась. Сравни с нагревом снизу при том же времени.':'Нагретая вода поднимается, холодная уходит вниз. Проверь разницу температур, переставив нагреватель наверх.'
  case 'a29':return !s.on?'Ключ разомкнут. На источнике есть напряжение, но на резисторе в этой цепи оба прибора показывают ноль.':s.u===0?'При нулевом напряжении ток равен нулю. Чтобы измерить сопротивление, добавь напряжение.':s.points.length?'Сиреневые точки — твои замеры. Измени сопротивление. Какие точки остались на новой прямой?':'Янтарная точка движется вместе с показаниями приборов. Запиши несколько пар U и I.'
@@ -47,6 +63,29 @@ function insight(id,s,a){
 function maths(id,s,a){
  const row=x=>`<div class="fEq">${x}</div>`
  switch(id){
+ case 'a10':return 'Горячая вода отдаёт столько же энергии, сколько получает холодная. У обеих порций одна удельная теплоёмкость c. Сократим её в равенстве.'+
+ row('m₁(80 − T) = m₂(T − 20)')+
+ row('T = '+fraction(s.hot+' · 80 + '+s.cold+' · 20',s.hot+' + '+s.cold)+' ≈ '+fmt(a.temp,2)+' °C')+
+ 'Массы взяты в граммах, температуры в °C. Каждому грамму для нагрева на 1 °C нужно 4,2 Дж.'+
+ row('Q = cm₂(T − 20)')+row('Q ≈ 4,2 · '+s.cold+' · '+fmt(a.temp-20,2)+' ≈ '+fmt(a.q,0)+' Дж')+'Вычисления до округления. Для горячей порции получится такая же величина.'
+ case 'a12':return 'В таблице для давления '+fmt(a.pressure,2)+' кПа находим температуру кипения '+a.limit+' °C. Теплоёмкость 100 г воды равна 420 Дж/°C.'+
+ row('Q₁ = 420 · ('+a.limit+' − 50) = '+fmt(a.heat/1000,1)+' кДж')+
+ row('t₁ = '+fraction('Q₁','P')+' = '+fraction(a.heat+' Дж','200 Вт')+' = '+a.start+' с')+
+ 'Получено энергии к выбранному моменту'+row('Q = Pt ≈ '+fmt(a.energy,0)+' Дж')+
+ (s.t<a.start?'До кипения вся энергия идёт на нагрев.'+row('T = 50 + '+fraction(fmt(a.energy,0),'420')+' ≈ '+fmt(a.temp,2)+' °C'):'Избыток энергии превращает воду в пар. При этом давлении для 1 г нужно '+a.latent+' Дж.'+row('m = '+fraction('Q − Q₁','L')+' ≈ '+fraction(fmt(a.energy-a.heat,0),a.latent)+' г ≈ '+fmt(a.vapor,2)+' г'))
+ case 'a24':{
+  const h=s.history.at(-1)
+  return 'Складывай заряды вместе со знаками. Единица здесь — нанокулон. Сумма зарядов трёх шаров'+row('q = ('+sig(a.a)+') + ('+sig(a.b)+') + ('+sig(a.c)+') = '+sig(a.total)+' нКл')+
+  (h?'Последняя пара — '+ 'АБВ'[h.i]+' и '+'АБВ'[h.j]+'. После касания заряд каждого равен половине суммы зарядов пары.'+row('q′ = '+fraction('('+sig(h.x)+') + ('+sig(h.y)+')','2')+' = '+sig((h.x+h.y)/2)+' нКл'):'При касании двух одинаковых шаров каждый из пары получает'+row('q′ = '+fraction('q₁ + q₂','2'))+'Сделай касание и вернись за подстановкой.')
+ }
+ case 'a28':return 'Удельное сопротивление нихрома ρ = 1,1 Ом · мм²/м. Длина рабочей части — '+fmt(a.length)+' м, площадь сечения — '+fmt(s.area,2)+' мм².'+
+ row('R = '+fraction('ρℓ','S')+' = '+fraction('1,1 · '+fmt(a.length),fmt(s.area,2))+' = '+fmt(a.r)+' Ом')+
+ 'Прибавь 4 Ом лампы. Напряжение на всей цепи 6 В.'+row('I = '+fraction('U','R + R<sub>л</sub>')+' = '+fraction('6',fmt(a.r)+' + 4')+' ≈ '+sAmps(a.i))+
+ row('P<sub>л</sub> = I²R<sub>л</sub> ≈ '+fmt(a.watts,2)+' Вт')
+ case 'a35':return 'Чем больше ток и чем ближе провод, тем сильнее его поле. При токе в амперах и расстоянии в сантиметрах поле длинного провода в микротеслах равно'+
+ row('B₁ = 20 · '+fraction('|I|','r')+' = 20 · '+fraction(fmt(Math.abs(s.current)),s.height)+' = '+fmt(Math.abs(a.east),2)+' мкТл')+
+ 'Справа два взаимно перпендикулярных поля образуют стороны прямоугольного треугольника. Отклонение от севера найдём по их отношению.'+
+ row('tg α = '+fraction('B₁','B₂')+' ≈ '+fraction(fmt(Math.abs(a.east),2),'20'))+row('α ≈ '+fmt(Math.abs(a.angle))+'°')+'B₂ — горизонтальная составляющая поля Земли. Направление отклонения определяем по правилу правой руки.'
  case 'a11':return 'Чтобы нагреть 0,1 кг льда от −10 °C до 0 °C, нужно 2 100 Дж. Затем вся мощность P идёт на плавление.'+
  row('Q = λm = 334 000 Дж/кг × 0,1 кг = 33 400 Дж')+row('Δt = '+fraction('Q','P')+' = '+fraction('33 400 Дж',s.p+' Вт')+' ≈ '+fmt(a.duration,2)+' с')+
  'Это длительность ровного участка. С начала опыта получено'+row('Pt = '+s.p+' Вт × '+fmt(s.t,2)+' с ≈ '+fmt(a.q,0)+' Дж')
@@ -62,23 +101,24 @@ function maths(id,s,a){
  row('b = '+fraction('1','D − 1/d')+' = '+fraction('1',fmt(a.d+s.near,2)+' − '+s.near)+' м ≈ '+fmt(a.plane,2)+' мм')
  }
 }
-const previews={a11:{t:150},a8:{t:200,ink:true},a29:{u:9},a30:{u:9},b51:{glasses:-3}}
+const previews={a10:{cold:200},a12:{level:2,t:79},a24:{},a28:{pos:6},a35:{current:2},a11:{t:150},a8:{t:200,ink:true},a29:{u:9},a30:{u:9},b51:{glasses:-3}}
 export function thumb(id){
  const s=Object.assign(fresh(id),previews[id])
  return `<svg aria-hidden="true" viewBox="0 0 420 260">${art(id,s,0,'thumb'+id)}</svg>`
 }
 const keyFor=(c,id)=>c.country==='RU'&&id==='b51'?'RU9':c.country+'8'
 export function feature(c){
- return `<button class="fvInvite" data-edu="${c.country}8-five">${icon}<span><b>Пять опытов с Вектором</b><small>Тепло, ток и зрение · 8 класс</small></span><strong>›</strong></button>`
+ return `<button class="fvInvite" data-edu="${c.country}8-five">${icon}<span><b>Десять опытов с Вектором</b><small>Тепло, заряды, ток, магниты и зрение · 8 класс</small></span><strong>›</strong></button>`
 }
 export function hub(c){
  return `<div class="fv" id="fiveHome"><button class="fBack" data-edu="${c.key}">‹ Все темы · 8 класс</button>
- <div class="fEyebrow">Лаборатория Вектора</div><h1>Пять опытов</h1>
+ <div class="fEyebrow">Лаборатория Вектора</div><h1>Десять опытов</h1>
  <p>Выбери вопрос. Сделай прогноз, проверь его на установке и попробуй объяснить результат.</p>
- <div class="fDeck">${order.map((id,j)=>{
+ ${[5,0].map(start=>`<h2 class="fSeries">${start?'Новая пятёрка · 06–10':'Первая пятёрка · 01–05'}</h2><div class="fDeck">${order.slice(start,start+5).map((id,i)=>{
+ const j=start+i
  const t=topics[id]
- return `<button data-edu="${keyFor(c,id)}-${id}" style="--accent:${t.color}"><div>${thumb(id)}</div><span class="fEyebrow">0${j+1}　${t.tag}${c.country==='RU'&&id==='b51'?' · РФ 9 класс':''}</span><strong>${t.title}</strong><span>${t.q}</span><b>${statuses[id]?.passed?'Решено ✓':'Начать →'}</b><small>${response(id)}</small></button>`
- }).join('')}</div></div>`
+ return `<button data-edu="${keyFor(c,id)}-${id}" style="--accent:${t.color}"><div>${thumb(id)}</div><span class="fEyebrow">${String(j+1).padStart(2,'0')}　${t.tag}${c.country==='RU'&&id==='b51'?' · РФ 9 класс':''}</span><strong>${t.title}</strong><span>${t.q}</span><b>${statuses[id]?.passed?'Решено ✓':'Начать →'}</b><small>${response(id)}</small></button>`
+ }).join('')}</div>`).join('')}</div>`
 }
 const canWeb=()=>window.parent===window&&/^https?:$/.test(location.protocol)
 const playerId=(id,start)=>id+'-'+start
@@ -91,9 +131,9 @@ function videos(t){
 }
 export const isFive=id=>Object.hasOwn(topics,id)
 export function stage(c,id){
- const t=topics[id],next=order[order.indexOf(id)+1]
+ const t=topics[id],next=id==='b51'?null:order[order.indexOf(id)+1]
  return `<article class="fv" id="fiveLesson" style="--accent:${t.color}">
- <div class="fTop"><button data-edu="${c.country}8-five" class="fBack">‹ Пять опытов</button><span>${t.tag}　0${order.indexOf(id)+1} / 05</span></div>
+ <div class="fTop"><button data-edu="${c.country}8-five" class="fBack">‹ Десять опытов</button><span>${t.tag}　${String(order.indexOf(id)+1).padStart(2,'0')} / 10</span></div>
  <div class="fGrid"><section class="fBench">
  <div class="fCap"><strong>${t.title}</strong>${pill('reset','↺ Сброс')}</div>
  <p class="fStep">${t.task}</p>
@@ -105,7 +145,7 @@ export function stage(c,id){
  <div class="fTabs">${['Опыт','Разбор','Видео'].map((a,i)=>pill('tab'+i,a)).join('')}</div>
  <div class="fTab">
  <div class="fAsk">${icon}<div><small>Вектор · твой прогноз</small><h2>${t.q}</h2></div></div>
- <div class="fPredict">${t.guess.map((g,i)=>pill('guess'+i,g)).join('')}</div>
+ <div class="fPredict" data-options="${t.guess.length}">${t.guess.map((g,i)=>pill('guess'+i,g)).join('')}</div>
  <p id="fForecast"></p><div class="fNotes"><p class="fTask">${t.task}</p>
  <div id="fObservation"></div>
  <div id="fEvidence"></div>
@@ -118,7 +158,7 @@ export function stage(c,id){
  <p id="fAnswer" role="status"></p>
  <div class="fRating"><h3>Как прошёл опыт?</h3>
  <div class="fActions">${ratings.map((x,j)=>pill('rate'+j,x)).join('')}</div>
- <small>Ответ виден на этом устройстве в списке пяти опытов.</small></div><button class="fNext" data-edu="${next?keyFor(c,next)+'-'+next:c.country+'8-five'}">${next?'Дальше · '+topics[next].title+' →':'К пяти опытам →'}</button></section>
+ <small>Ответ виден на этом устройстве в списке опытов.</small></div><button class="fNext" data-edu="${next?keyFor(c,next)+'-'+next:c.country+'8-five'}">${next?'Дальше · '+topics[next].title+' →':'К списку опытов →'}</button></section>
  <dialog id="fCalc"><div class="fCap"><strong>Расчёт</strong>${pill('close','Закрыть ×')}</div><div class="fMath"></div></dialog>
  </article>`
 }
@@ -132,7 +172,7 @@ export function mountFive(id,onPass){
  const st=statuses[id]??={}
  let s=states[id]??=fresh(id),running=false,clock=0,raf,prev=0,paused=false
  const stop=()=>{running=false;cancelAnimationFrame(raf);if(button('play'))button('play').textContent='▶ Пуск'}
- const cap=()=>id==='a11'?43000/s.p:240
+ const cap=()=>id==='a11'?43000/s.p:id==='a12'?160:240
  function picture(){
   $('#fArt').innerHTML=art(id,s,clock)
  }
@@ -144,7 +184,7 @@ export function mountFive(id,onPass){
    const k=el.dataset.slider
    if(k==='t')el.max=cap()
    el.value=s[k]
-   $('[data-label="'+k+'"]').textContent=k==='t'?fmt(s.t,1)+' с':k==='u'?fmt(s.u)+' В':sig(s[k],2)+' дптр'
+   $('[data-label="'+k+'"]').textContent=({cold:s.cold+' г',hot:s.hot+' г',pos:s.pos!=null?fmt(s.pos)+' м':'',height:s.height+' см',current:s.current!=null?sig(s.current)+' А':''})[k]??(k==='t'?fmt(s.t,1)+' с':k==='u'?fmt(s.u)+' В':sig(s[k],2)+' дптр')
   }
   for(const b of all('[data-set]'))b.setAttribute('aria-pressed',String(+b.dataset.v===s[b.dataset.set]))
   if(id==='a11'){
@@ -166,13 +206,43 @@ export function mountFive(id,onPass){
   }
   if(id==='a30')for(let m=0;m<2;m++)button('lamp'+m).textContent=(s.off&(1<<m)?'Вставить ':'Вынуть ')+(m?'правую':'левую')
   const seen=st.seen??=new Set()
+  if(id==='a10'){
+   button('mix').textContent=s.mixed?'Разлить заново':'Смешать'
+   if(s.mixed&&s.hot===100)seen.add(s.cold)
+  }
+  if(id==='a12'&&s.t===70&&!running)seen.add(s.level)
+  if(id==='a24'){
+   for(const b of all('[data-action^="join"]'))b.disabled=s.history.length>=3
+   $('#fLog').innerHTML=s.history.map(({i,j,x,y},step)=>'<div>'+(step+1)+'. '+'АБВ'[i]+' и '+'АБВ'[j]+'　'+sig(x)+' и '+sig(y)+' → по '+sig((x+y)/2)+' нКл</div>').join('')||'Пары ещё не касались'
+   if(!s.trial&&s.history.length===2&&a.c===2)seen.add('shared')
+  }
+  if(id==='a28'&&s.area===.55&&a.i===.5)seen.add(s.right)
+  if(id==='a35'&&s.height===2){
+   if(s.current===2&&!s.below)seen.add('north')
+   if(s.current===-2&&!s.below&&seen.has('north'))seen.add('south')
+   if(s.current===-2&&s.below&&seen.has('south'))seen.add('mirror')
+  }
   if(id==='a11'&&a.melt>0&&a.melt<1)seen.add(Math.floor(a.water/10))
   if(id==='a8'&&s.t>=60){seen.add(s.side+':'+Math.round(s.t));if(seen.has((1-s.side)+':'+Math.round(s.t)))seen.add('pair')}
   if(id==='a30'&&(s.off===1||s.off===2))seen.add('break')
   if(id==='b51'&&s.error===3&&a.delta===0&&s.glasses===-3&&(s.near===0||s.near===4))seen.add(s.near)
-  const met=({a11:seen.size>=2,a8:seen.has('pair'),a29:id==='a29'&&[3,6].every(u=>s.points.some(([v,i])=>v===u&&Math.abs(v/i-12)<.001)),a30:seen.size>0,b51:seen.size>=2})[id]
-  const prompts={a11:'Сравни две стадии таяния.',a8:'Сравни режимы на одной отметке после первой минуты.',a29:'Запиши 3 В и 6 В при 12 Ом.',a30:'Вынь одну лампу.',b51:'Настрой близорукий глаз вдаль и на 25 см в одних очках −3 дптр.'}
-  const findings={a11:'Масса воды растёт при тех же 0 °C.',a8:'При подогреве снизу температуры слоёв ближе.',a29:'При тех же 12 Ом ток вырос с 0,25 до 0,5 А.',a30:'У второй лампы есть независимый путь.',b51:'Для 25 см понадобилось ещё 4 дптр аккомодации.'}
+  const met=({
+   a10:seen.has(100)&&seen.has(200),a12:seen.has(2)&&seen.has(1),a24:seen.has('shared'),
+   a28:seen.has(0)&&seen.has(1),a35:seen.has('mirror'),a11:seen.size>=2,a8:seen.has('pair'),a29:id==='a29'&&[3,6].every(u=>s.points.some(([v,i])=>v===u&&Math.abs(v/i-12)<.001)),a30:seen.size>0,b51:seen.size>=2})[id]
+  const prompts={
+   a10:!seen.has(100)?'Сначала смешай по 100 г.':'Оставь 100 г горячей воды. Цель — 40 °C.',
+   a12:seen.has(1)?'Нажми «К 70 с» и выбери «У моря».':seen.has(2)?'Выбери «Высокогорье» на отметке 70 с.':'Нажми «К 70 с». Сравни море и высокогорье.',
+   a24:s.history?.length>=2?'Начни заново с +8 и 0. Сначала А и Б, потом Б и В.':'Два касания. Цель для В — +2 нКл.',
+   a28:seen.size?'Теперь добейся 0,50 А с '+(seen.has(0)?'правой':'левой')+' клеммой при 0,55 мм².':'Добейся 0,50 А при сечении 0,55 мм².',
+   a35:s.height!==2?'Верни расстояние 2 см.':!seen.has('north')?'Провод над компасом. Нажми «К северу».':!seen.has('south')?'Провод над компасом. Нажми «К югу».':'Оставь −2 А и верни отклонение к западу.',
+   a11:'Сравни две стадии таяния.',a8:'Сравни режимы на одной отметке после первой минуты.',a29:'Запиши 3 В и 6 В при 12 Ом.',a30:'Вынь одну лампу.',b51:'Настрой близорукий глаз вдаль и на 25 см в одних очках −3 дптр.'}
+  const findings={
+   a10:'Когда холодной воды вдвое больше, получается 40 °C вместо 50 °C.',
+   a12:'На 70-й секунде при 80 °C в горах уже идёт кипение. У моря при 83,3 °C его ещё нет.',
+   a24:'В получил половину от +4 нКл. Сумма зарядов осталась +8 нКл.',
+   a28:'Положения разные, а в цепи каждый раз 4 м обмотки. Ток одинаковый.',
+   a35:'Обе перемены вернули красный конец на 45° к западу от севера.',
+   a11:'Масса воды растёт при тех же 0 °C.',a8:'При подогреве снизу температуры слоёв ближе.',a29:'При тех же 12 Ом ток вырос с 0,25 до 0,5 А.',a30:'У второй лампы есть независимый путь.',b51:'Для 25 см понадобилось ещё 4 дптр аккомодации.'}
   $('#fObservation').textContent=insight(id,s,a)
   $('#fEvidence').textContent=met?'✓ '+findings[id]:'Задача · '+prompts[id]
   $('#fEvidence').classList.toggle('met',met)
@@ -254,18 +324,20 @@ export function mountFive(id,onPass){
   if(k.startsWith('check')){
    const ok=n===t.check[2]
    all('.fOptions button').forEach((x,j)=>x.dataset.result=j===n?ok?'yes':'no':'')
-   $('#fAnswer').textContent=(ok?'Верно! ':'Сверь с опытом. ')+t.check[3]
+   $('#fAnswer').textContent=(ok?'Верно! ':'Сверь с опытом. ')+(ok?t.check[3]:t.hints?.[n]??t.check[3])
    if(ok){st.passed=true;try{localStorage.setItem('tyklab.five.'+id,'ok')}catch{};onPass()}
    return
   }
   if(k==='play'){
-   if(running)stop()
+   if(running){stop();update()}
    else{if(s.t>=cap())s.t=0;running=true;paused=false;b.textContent='Ⅱ Пауза';animate()}
   }
   if(k==='reset'){
    if($('#fResult'))$('#fResult').textContent=''
    stop();s=states[id]=fresh(id);st.pin=null;st.seen=new Set();st.guess=null
    $('#fForecast').textContent=''
+   $('#fAnswer').textContent=st.passed?'Этот вопрос уже решён ✓':''
+   all('.fOptions button').forEach(x=>delete x.dataset.result)
    all('.fPredict button').forEach(x=>x.removeAttribute('aria-pressed'));animate()
   }
   if(k==='math'&&s.mystery){
@@ -277,9 +349,23 @@ export function mountFive(id,onPass){
   }
   if(k==='close'){$('#fCalc').close();return}
   if(k==='pin'){
-   const label={a11:s.p+' Вт, '+fmt(s.t??0)+' с, '+(id==='a11'?fmt(a.temp)+' °C':''),a8:(s.side?'сверху':'снизу')+', '+fmt(s.t??0)+' с',a29:s.mystery?'Неизвестный резистор':s.r+' Ом',a30:s.u+' В',b51:'очки '+sig(s.glasses??0,2)+' дптр, текст '+(s.near?100/s.near+' см':'вдали')}[id]
+   const label={
+    a10:s.cold+' г холодной, '+s.hot+' г горячей',
+    a12:(id==='a12'?fmt(a.pressure,2)+' кПа, '+fmt(s.t)+' с':''),
+    a24:s.charges?.map(q=>sig(q)).join(' / ')+' нКл',
+    a28:(s.right?'справа':'слева')+', '+(id==='a28'?fmt(s.pos)+' м, '+fmt(s.area,2)+' мм²':''),
+    a35:(s.current??0)+' А, '+(s.below?'под':'над')+', '+s.height+' см',
+    a11:s.p+' Вт, '+fmt(s.t??0)+' с, '+(id==='a11'?fmt(a.temp)+' °C':''),a8:(s.side?'сверху':'снизу')+', '+fmt(s.t??0)+' с',a29:s.mystery?'Неизвестный резистор':s.r+' Ом',a30:s.u+' В',b51:'очки '+sig(s.glasses??0,2)+' дптр, текст '+(s.near?100/s.near+' см':'вдали')}[id]
    st.pin=st.pin?null:{label,read:summary(id,s,a).map(v=>v.replace('|',' '))}
   }
+  if(k==='mix')s.mixed=!s.mixed
+  if(k==='equal'){s.hot=s.cold=100;s.mixed=false}
+  if(k==='compare70'||k==='boil'){stop();s.t=k==='boil'?a.start:70}
+  if(k.startsWith('ball')){
+   if(s.picked==null)s.picked=n
+   else{touch(s,s.picked,n);s.picked=null}
+  }
+  if(k.startsWith('join')){touch(s,+k[4],+k[5]);s.picked=null}
   if(k==='zoom')s.zoom=!s.zoom
   if(['start','half','end','last'].includes(k)){
    stop();s.t=({start:a.start,half:(a.start+a.end)/2,end:a.end,last:240})[k]
@@ -304,16 +390,34 @@ export function mountFive(id,onPass){
   if(k.startsWith('lamp'))s.off^=1<<n
   update()
  }
+ if(id==='a28'){
+  const svg=$('#fArt')
+  let dragging=null
+  function move(e){
+   if(e.pointerId!==dragging)return
+   const x=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x
+   s.pos=clamp(Math.round((x-60)/15)/2,0,10)
+   update()
+  }
+  svg.onpointerdown=e=>{
+   if(!e.target.hasAttribute('data-coil')||dragging!==null)return
+   dragging=e.pointerId;svg.setPointerCapture(dragging);move(e)
+  }
+  svg.onpointermove=move
+  svg.onlostpointercapture=svg.onpointercancel=svg.onpointerup=e=>{if(e.pointerId===dragging)dragging=null}
+ }
  root.oninput=e=>{
   const k=e.target.dataset.slider;if(!k)return
   if(k==='t')stop()
+  if(id==='a10')s.mixed=false
   s[k]=+e.target.value;update()
  }
  root.onclick=e=>{
   const b=e.target.closest('[data-action],[data-set]');if(!b)return
   if(b.dataset.set){
    const key=b.dataset.set
-   if(key==='p'||key==='side')stop()
+   if(key==='p'||key==='side'||key==='level')stop()
+   if(key==='trial'){s.picked=null;s.history=[];s.charges=[8,+b.dataset.v?-4:0,0]}
    s[key]=+b.dataset.v
    if(key==='p')s.t=Math.min(s.t,cap())
    update()

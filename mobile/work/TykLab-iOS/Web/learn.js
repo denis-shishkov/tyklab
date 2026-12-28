@@ -143,7 +143,7 @@ export function schoolRoute({homePage,params,byId,go}){
   open(target)
  }
  document.title=(item?item.name:'Физика · '+c.grade+' класс')+' · ТыкЛаб'
- if(id==='five'){document.title='Пять опытов · ТыкЛаб';return true}
+ if(id==='five'){document.title='Десять опытов · ТыкЛаб';return true}
  if(!item){
   const sections=[...host.querySelectorAll('.eduGroup')],wasOpen=sections.map(el=>el.open)
   if($('eduView')){

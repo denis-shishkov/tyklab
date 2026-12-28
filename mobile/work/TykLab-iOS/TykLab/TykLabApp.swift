@@ -253,7 +253,8 @@ private final class LessonPlayer: UIViewController, WKNavigationDelegate {
     private var screen: WKWebView?
     init?(_ key: String) {
         guard ["vaqHaBCwLOE-0","eAAYlSgWMg0-95","eAAYlSgWMg0-220",
-               "PBI9RxyDpi8-420","0hFWeR8ybxs-0","CmOH3HjSQAY-0","EqpB2mqSQvY-0"].contains(key) else { return nil }
+               "PBI9RxyDpi8-420","0hFWeR8ybxs-0","CmOH3HjSQAY-0","EqpB2mqSQvY-0",
+                "vcH29Zwrj4s-42","O5uXmBXHPXo-25","_jf4TNFMBY0-0","RjinP5cVDT4-124","F4JL2vvYd8c-35"].contains(key) else { return nil }
         clip = String(key.prefix(11))
         offset = String(key.dropFirst(12))
         super.init(nibName: nil, bundle: nil)

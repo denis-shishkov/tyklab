@@ -14,7 +14,8 @@ public final class VideoActivity extends Activity {
         super.onCreate(state);
         String key=getIntent().getStringExtra("lesson");
         if (!java.util.Arrays.asList("vaqHaBCwLOE-0","eAAYlSgWMg0-95","eAAYlSgWMg0-220",
-                "PBI9RxyDpi8-420","0hFWeR8ybxs-0","CmOH3HjSQAY-0","EqpB2mqSQvY-0").contains(key)) {
+                "PBI9RxyDpi8-420","0hFWeR8ybxs-0","CmOH3HjSQAY-0","EqpB2mqSQvY-0",
+                "vcH29Zwrj4s-42","O5uXmBXHPXo-25","_jf4TNFMBY0-0","RjinP5cVDT4-124","F4JL2vvYd8c-35").contains(key)) {
             finish(); return;
         }
         String id = key.substring(0,11), start = key.substring(12);

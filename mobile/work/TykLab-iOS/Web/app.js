@@ -242,7 +242,7 @@ $('catalog').onclick=()=>{
  $('openMore').onclick=()=>museum()
  $('content').insertAdjacentHTML('beforeend','<button id="openSchool" class="option"><span>'+icon('BookOpen')+'</span><div>Школа · 7–11 классы<small>Физика по темам · Беларусь и Россия</small></div></button>')
  $('openSchool').onclick=()=>museum('school')
- $('openSchool').insertAdjacentHTML('beforebegin','<button id="openFive" class="option"><span>'+icon('BookOpen')+'</span><div>Пять опытов с Вектором<small>8 класс · тепло, ток и зрение</small></div></button>')
+ $('openSchool').insertAdjacentHTML('beforebegin','<button id="openFive" class="option"><span>'+icon('BookOpen')+'</span><div>Десять опытов с Вектором<small>8 класс · тепло, заряды, ток, магниты и зрение</small></div></button>')
  $('openFive').onclick=()=>museum('five')
 
  experiments.forEach((_,j)=>$('lab'+j).onclick=()=>{$('modal').close();if(i!==j){switchTo(j);$('dock').firstElementChild.click()}})

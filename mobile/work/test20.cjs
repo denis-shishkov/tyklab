@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {webkit}=require('playwright-core')
-const url=require('node:url').pathToFileURL('../outputs/TykLab-20/ТыкЛаб-5.html').href
+const url=require('node:url').pathToFileURL('../outputs/TykLab-21/ТыкЛаб-10.html').href
 ;(async()=>{
  const b=await webkit.launch()
  try{
@@ -15,9 +15,10 @@ const url=require('node:url').pathToFileURL('../outputs/TykLab-20/ТыкЛаб-5
   const pick=(k,x)=>p.tap('[data-set="'+k+'"][data-v="'+x+'"]')
   await p.goto(url)
   await p.waitForSelector('#fiveHome')
-  assert.equal(await p.locator('.fDeck button').count(),5)
-  await p.tap('.fDeck button')
+  assert.equal(await p.locator('.fDeck button').count(),10)
+  await p.tap('.fDeck button[data-edu$=a11]')
   for(const id of order){
+   if(id==='a10'){await p.waitForSelector('#fiveHome');await p.tap('.fDeck button[data-edu$=a10]')}
    await p.waitForSelector('#fArt')
    console.log(id,await p.locator('.fCap strong').first().textContent())
    assert(p.url().endsWith('-'+id))
@@ -25,6 +26,36 @@ const url=require('node:url').pathToFileURL('../outputs/TykLab-20/ТыкЛаб-5
    await tap('pin')
    await p.waitForSelector('#fOld')
    switch(id){
+    case 'a10':
+     await tap('mix');assert.match(await p.innerText('#fReads'),/50 °C/)
+     await slide('cold',200);await tap('mix');assert.match(await p.innerText('#fReads'),/40 °C/)
+     break
+    case 'a12':
+     await tap('compare70');assert.match(await p.innerText('#fReads'),/83,3 °C/)
+     await pick('level',1);assert.match(await p.innerText('#fReads'),/80 °C/)
+     await tap('boil');await tap('play');await p.waitForTimeout(380);await tap('play')
+     assert(+await p.inputValue('[data-slider=t]')>63)
+     break
+    case 'a24':
+     await p.tap('#fArt [data-action=ball0]');await p.tap('#fArt [data-action=ball1]');await tap('join12')
+     assert.match(await p.innerText('#fReads'),/\+2 нКл/)
+     await pick('trial',1);await tap('join01')
+     assert.match(await p.innerText('#fLog'),/по \+2 нКл/)
+     break
+    case 'a28':{
+     const rect=await p.locator('#fArt').boundingBox()
+     const point=u=>[rect.x+u*rect.width/420,rect.y+81*rect.height/260]
+     await p.mouse.move(...point(120));await p.mouse.down();await p.mouse.move(...point(180),{steps:5});await p.mouse.up()
+     assert.equal(+await p.inputValue('[data-slider=pos]'),4)
+     await pick('right',1);await slide('pos',6)
+     assert.match(await p.innerText('#fReads'),/0,50 А/)
+     break
+    }
+    case 'a35':
+     await pick('current',2);assert.match(await p.innerText('#fReads'),/К западу/)
+     await pick('current',-2);assert.match(await p.innerText('#fReads'),/К востоку/)
+     await pick('below',1);assert.match(await p.innerText('#fReads'),/К западу/)
+     break
     case 'a11':
      await tap('play');await p.waitForTimeout(380);await tap('play')
      assert(+await p.inputValue('[data-slider=t]')>0)
@@ -62,13 +93,18 @@ const url=require('node:url').pathToFileURL('../outputs/TykLab-20/ТыкЛаб-5
    await tap('tab1');assert(await p.locator('.fTab:visible h3').count()>=3)
    await tap('tab2');assert.equal(await p.locator('.fClip a[href*="youtube.com/watch"]').count(),topics[id].videos.length)
    await tap('tab0')
+   if(topics[id].hints){
+    for(let i=0;i<3;i++)if(i!==topics[id].check[2]){
+     await tap('check'+i);assert((await p.innerText('#fAnswer')).includes(topics[id].hints[i]))
+    }
+   }
    await tap('check'+topics[id].check[2]);await tap('rate0')
    assert.match(await p.innerText('#fAnswer'),/Верно/)
    await p.tap('.fNext')
   }
   await p.waitForSelector('#fiveHome')
   await p.reload();await p.waitForSelector('#fiveHome')
-  assert.equal(await p.locator('.fDeck small').filter({hasText:'Всё понятно'}).count(),5)
+  assert.equal(await p.locator('.fDeck small').filter({hasText:'Всё понятно'}).count(),10)
   for(const [width,height] of [[320,600],[393,852],[844,390],[810,1080],[1180,820]]){
    await p.setViewportSize({width,height})
    for(const id of order){
@@ -80,6 +116,6 @@ const url=require('node:url').pathToFileURL('../outputs/TykLab-20/ТыкЛаб-5
    }
   }
   assert.deepEqual(errors,[])
-  console.log('Five experiments, controls, predictions, measurements, calculations, local feedback, offline, 25 layouts OK')
+  console.log('Ten experiments, controls, predictions, measurements, calculations, local feedback, offline, 50 layouts OK')
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exit(1)})
