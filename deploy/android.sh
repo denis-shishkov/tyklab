@@ -12,14 +12,14 @@ install_public(){
     mv -f "$tmp" "$dst/$2"
 }
 if [[ $# == 3 ]]; then
-    [[ $(sha256sum "$2" | cut -d' ' -f1) == b761dcedab994078232230409dda49919b6d66dce8674575fd17f2ab9b2ea066 ]] || { echo 'Unexpected pilot APK hash' >&2; exit 1; }
-    [[ $(sha256sum "$3" | cut -d' ' -f1) == d2ec0e5022947dacea285de849d8e7242853dfbbc05950df1d74f765ad22341d ]] || { echo 'Unexpected lessons hash' >&2; exit 1; }
+    [[ $(sha256sum "$2" | cut -d' ' -f1) == 5e3663fce0e8503f89d641cb68ce32aae0de95ee937c52ef6a94c89da25ec472 ]] || { echo 'Unexpected pilot APK hash' >&2; exit 1; }
+    [[ $(sha256sum "$3" | cut -d' ' -f1) == ddaa76df02bf4555dc5732a3003f13f205a945642c864e0b4a347804ccb9840e ]] || { echo 'Unexpected lessons hash' >&2; exit 1; }
 elif [[ $# != 0 && $# != 1 ]]; then
     echo 'Usage: android.sh [offline.apk [pilot.apk lessons.html]]' >&2; exit 1
 fi
 if [[ $# -ge 1 ]]; then
     actual=$(sha256sum "$1" | cut -d' ' -f1)
-    [[ "$actual" == 8ff458d3c0d45d878ffea2eb05f6814a79f1b5366932bf29c3ea8e16a8ddce0f ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
+    [[ "$actual" == 62d566774e7f0e4aa8f475a55ee7ed118e7c54cc22f1e8e2508fe1c186ab03d4 ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
     install_public "$1" tyklab.apk
 fi
 if [[ $# == 3 ]]; then
@@ -28,5 +28,6 @@ if [[ $# == 3 ]]; then
 fi
 test -s "$dst/tyklab.apk"
 install_public mobile/releases/20/a30.png lamps.png
+install_public mobile/releases/21/a28.png rheostat.png
 install_public deploy/android/five.html five.html
 for name in lab.png privacy.html android.html; do install_public "deploy/android/$name" "$name"; done
