@@ -11,10 +11,22 @@ install_public(){
     install -m 644 "$1" "$tmp"
     mv -f "$tmp" "$dst/$2"
 }
-if [[ $# == 1 ]]; then
+if [[ $# == 3 ]]; then
+    [[ $(sha256sum "$2" | cut -d' ' -f1) == b761dcedab994078232230409dda49919b6d66dce8674575fd17f2ab9b2ea066 ]] || { echo 'Unexpected pilot APK hash' >&2; exit 1; }
+    [[ $(sha256sum "$3" | cut -d' ' -f1) == d2ec0e5022947dacea285de849d8e7242853dfbbc05950df1d74f765ad22341d ]] || { echo 'Unexpected lessons hash' >&2; exit 1; }
+elif [[ $# != 0 && $# != 1 ]]; then
+    echo 'Usage: android.sh [offline.apk [pilot.apk lessons.html]]' >&2; exit 1
+fi
+if [[ $# -ge 1 ]]; then
     actual=$(sha256sum "$1" | cut -d' ' -f1)
-    [[ "$actual" == ea9649e662631c75a9d7d4695695fc20d5d22da7e2020de2b1196c66cbff961a ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
+    [[ "$actual" == 8ff458d3c0d45d878ffea2eb05f6814a79f1b5366932bf29c3ea8e16a8ddce0f ]] || { echo 'Unexpected APK hash' >&2; exit 1; }
     install_public "$1" tyklab.apk
 fi
+if [[ $# == 3 ]]; then
+    install_public "$2" five.apk
+    install_public "$3" five-lab.html
+fi
 test -s "$dst/tyklab.apk"
+install_public mobile/releases/20/a30.png lamps.png
+install_public deploy/android/five.html five.html
 for name in lab.png privacy.html android.html; do install_public "deploy/android/$name" "$name"; done
