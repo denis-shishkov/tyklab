@@ -36,6 +36,8 @@ const live=!!process.env.LIVE_SITE
    const result=await f.evaluate(()=>({ga:dataLayer.map(a=>[...a]),ym:ym.a.map(a=>[...a]),ref:document.referrer}))
    assert.equal(result.ref,'')
    assert(!JSON.stringify(result).includes('personal-marker'))
+   const before=result.ga.slice(0,result.ga.findIndex(a=>a[0]==='js'))
+   assert.equal(before.find(a=>a[0]==='set')?.[1].send_page_view,false)
    const config=result.ga.find(a=>a[0]==='config')
    assert.equal(config[1],'G-FP6ZMP28ZS');assert.equal(config[2].send_page_view,false)
    assert.equal(result.ga.filter(a=>a[0]==='event').length,1)

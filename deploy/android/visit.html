@@ -22,8 +22,11 @@
   window.dataLayer=[]
   function gtag(){window.dataLayer.push(arguments)}
   gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'})
+  // Disable auto-view globally BEFORE js. Config alone may count this iframe as a second page.
+  const settings={send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:0,cookie_update:false,page_referrer:'',page_location:url,page_title:title}
+  gtag('set',{...settings})
   gtag('js',new Date())
-  gtag('config',ga,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_expires:0,cookie_update:false,page_referrer:'',page_location:url,page_title:title})
+  gtag('config',ga,settings)
   gtag('event','page_view',{send_to:ga,page_location:url,page_title:title,page_referrer:''})
   load('https://www.googletagmanager.com/gtag/js?id='+ga)
   const ym=window.ym=function(){(ym.a=ym.a||[]).push(arguments)}
